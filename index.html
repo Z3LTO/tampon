@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tampon</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cxdcmaguipvztmctxkkh.supabase.co wss://cxdcmaguipvztmctxkkh.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Tampon, l'assistant administratif des indépendants et TPE : factures, devis, relances, dates limites et facture électronique 2027.">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" href="icons/icon.svg?v=1" type="image/svg+xml">
+<link rel="icon" href="icons/tampon-32.png?v=1" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/tampon-ios-180-v2.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/tampon-ios-180-v2.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/tampon-ios-167-v2.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/tampon-ios-152-v2.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tampon">
+<meta name="theme-color" content="#1E4D3A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout : colonne unique, une chose à la fois ; papier clair + encre vert sapin */
+:root{
+  --paper:#F6F5F2; --ink:#18181B; --muted:#5E5C57; --line:#E3E0D9; --card:#FFFFFF; --soft:#EFEDE8;
+  --stamp:#1E4D3A; --stamp-soft:#E1EDE5; --on-stamp:#FFFFFF;
+  --ok:#137A53; --ok-soft:#DDF2E8; --warn:#8A6400; --warn-soft:#F7EED2; --bad:#B8322A; --bad-soft:#FBE2DF;
+  --f-display:'Schibsted Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --f-body:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --doc-paper:#FFFFFF;--doc-ink:#18181B;--doc-muted:#66635D;--doc-line:#E6E3DC;--doc-accent:#1E4D3A;--doc-soft:#F4F2EE;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#121110; --ink:#F0EEEA; --muted:#A8A49C; --line:#2E2B27; --card:#1B1A18; --soft:#23211E;
+  --stamp:#7CC49C; --stamp-soft:#16291F; --on-stamp:#121110;
+  --ok:#4CC88E; --ok-soft:#14352A; --warn:#E2B84A; --warn-soft:#352B10; --bad:#F27B6F; --bad-soft:#3D1B18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#121110; --ink:#F0EEEA; --muted:#A8A49C; --line:#2E2B27; --card:#1B1A18; --soft:#23211E;
+  --stamp:#7CC49C; --stamp-soft:#16291F; --on-stamp:#121110;
+  --ok:#4CC88E; --ok-soft:#14352A; --warn:#E2B84A; --warn-soft:#352B10; --bad:#F27B6F; --bad-soft:#3D1B18; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:var(--stamp)}
+img{max-width:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--stamp);outline-offset:3px;border-radius:8px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wide{max-width:1040px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 22px;font-weight:600;font-size:17px;cursor:pointer;text-decoration:none;color:var(--ink);transition:border-color .15s,filter .15s}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--stamp);border-color:var(--stamp);color:var(--on-stamp)}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.danger{color:var(--bad)}
+.btn.sm{min-height:42px;padding:8px 14px;font-size:15px;border-radius:11px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.link{background:none;border:0;padding:10px 4px;color:var(--stamp);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:16px}
+.link.muted{color:var(--muted)}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Barre du haut */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:800;font-size:21px;letter-spacing:-.03em;text-decoration:none;color:var(--ink)}
+.logo svg{width:32px;height:32px;flex:none}
+.tabs{display:flex;gap:4px}
+.tabs a{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border-radius:11px;text-decoration:none;color:var(--muted);font-weight:600;font-size:15.5px}
+.tabs a svg{width:20px;height:20px}
+.tabs a[aria-current="page"]{background:var(--stamp-soft);color:var(--stamp)}
+@media (max-width:760px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .tabs a{flex-direction:column;gap:2px;font-size:12px;padding:6px 4px;min-height:54px;flex:1;justify-content:center}
+  body.inapp main{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Tampon : élément signature */
+.stampmark{display:inline-block;transform:rotate(-10deg);font-family:var(--f-mono);font-weight:600;font-size:14px;letter-spacing:.18em;color:var(--stamp);border:2.5px solid var(--stamp);border-radius:8px;padding:3px 10px}
+@media (prefers-reduced-motion:no-preference){
+  .anim{animation:stampdown .5s cubic-bezier(.2,.9,.3,1.4) .3s both}
+  @keyframes stampdown{0%{transform:rotate(-10deg) scale(1.9);opacity:0}60%{transform:rotate(-10deg) scale(.94);opacity:1}100%{transform:rotate(-10deg) scale(1)}}
+}
+
+/* ===== Accueil ===== */
+.hero{padding-block:64px 48px}
+.hero h1{font-size:clamp(42px,8vw,72px);line-height:1;font-weight:800;letter-spacing:-.045em}
+.hero h1 em{font-style:normal;color:var(--stamp)}
+.hero .stampmark{margin-top:18px}
+.hero .lede{font-size:20px;color:var(--muted);margin-top:22px;max-width:32em}
+.hero .ctas{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:32px}
+.hero .ctas .btn{min-width:260px}
+.does{padding-block:8px 48px}
+.does h2,.sec-title{font-size:26px;font-weight:800;margin-bottom:18px}
+.does ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.does li{display:grid;grid-template-columns:28px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+.does li svg{width:24px;height:24px;color:var(--stamp);margin-top:2px}
+.does li b{display:block;font-size:18px}
+.does li span{color:var(--muted);font-size:16px}
+.band{background:var(--stamp);color:var(--on-stamp);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px;margin-bottom:48px}
+.band b{font-family:var(--f-display);font-size:24px;letter-spacing:-.02em}
+.band p{opacity:.9}
+.band ul{margin:4px 0 0;padding-left:20px}
+.promise{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:6px;margin-bottom:48px}
+.promise b{font-family:var(--f-display);font-size:22px}
+.promise p{color:var(--muted)}
+.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+@media (max-width:760px){.prices{grid-template-columns:1fr}}
+.price{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.price.best{border-color:var(--stamp);box-shadow:0 0 0 1px var(--stamp)}
+.price h3{font-size:20px}
+.price .amt{font-family:var(--f-display);font-size:34px;font-weight:800;letter-spacing:-.03em}
+.price .amt small{font-family:var(--f-body);font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}
+.price ul{margin:0;padding-left:18px;color:var(--muted);font-size:15.5px;display:flex;flex-direction:column;gap:4px}
+.price .tag{align-self:flex-start;font-size:13px;font-weight:600;background:var(--stamp-soft);color:var(--stamp);padding:3px 10px;border-radius:99px}
+.fineprint{font-size:14px;color:var(--muted);margin-bottom:48px}
+footer{border-top:1px solid var(--line);padding-block:22px 36px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:var(--muted)}
+
+/* ===== Pages de texte (mentions, confidentialité) ===== */
+.prose{padding-block:32px 64px;display:flex;flex-direction:column;gap:14px}
+.prose h1{font-size:clamp(28px,5vw,36px);font-weight:800}
+.prose h2{font-size:20px;font-weight:800;margin-top:14px}
+.prose p,.prose li{color:var(--ink)}
+.faq{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}
+.faq summary{cursor:pointer;font-weight:600;padding:12px 0;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:'+';display:inline-block;width:20px;color:var(--stamp);font-weight:800}
+.faq[open] summary::before{content:'−'}
+.faq p{padding-bottom:14px;color:var(--muted)}
+.start{display:flex;flex-direction:column;gap:2px}
+.start .st{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.start .st:last-child{border-bottom:0}
+.start .ic{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--on-stamp)}
+.start .st.ok .ic{background:var(--ok);border-color:var(--ok)}
+.start .st.ok .tx{color:var(--muted);text-decoration:line-through}
+.start .tx{flex:1;min-width:0}
+.syncdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px}
+.syncdot.off{background:var(--warn)}
+.prose .todo{background:var(--warn-soft);color:var(--warn);padding:1px 6px;border-radius:6px;font-weight:600}
+
+/* ===== Questionnaire ===== */
+.q{padding-block:28px 48px}
+.prog{display:flex;align-items:center;gap:14px;margin-bottom:36px}
+.prog .bar{flex:1;height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--stamp);border-radius:99px;transition:width .3s}
+.prog .n{font-size:15px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.q h1{font-size:clamp(28px,5vw,38px);font-weight:800;line-height:1.15}
+.q .help{color:var(--muted);margin-top:10px;font-size:17px}
+.q .body{margin-top:28px;display:flex;flex-direction:column;gap:12px}
+.choice{display:flex;align-items:center;gap:16px;width:100%;min-height:68px;text-align:left;padding:14px 18px;border:1.5px solid var(--line);background:var(--card);border-radius:16px;cursor:pointer;transition:border-color .15s,background .15s}
+.choice:hover{border-color:var(--stamp)}
+.choice[aria-pressed="true"]{border-color:var(--stamp);background:var(--stamp-soft)}
+.choice:disabled{cursor:not-allowed;opacity:.55}
+.choice .tx{flex:1;min-width:0}
+.choice .tx b{display:block;font-size:18px;font-weight:600}
+.choice .tx span{display:block;font-size:15px;color:var(--muted)}
+.choice .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center}
+.choice[aria-pressed="true"] .ck{background:var(--stamp);border-color:var(--stamp)}
+.choice[aria-pressed="true"] .ck::after{content:"";width:10px;height:6px;border:solid var(--on-stamp);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.choice .soon{font-size:13px;font-weight:600;color:var(--muted);background:var(--soft);padding:3px 10px;border-radius:99px}
+.big-in{width:100%;min-height:60px;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 18px;font-size:20px;outline:none}
+.big-in:focus{border-color:var(--stamp);box-shadow:0 0 0 4px var(--stamp-soft)}
+.big-in.bad{border-color:var(--bad)}
+.err{color:var(--bad);font-size:16px;font-weight:500}
+.q .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:28px;flex-wrap:wrap}
+.done-card{text-align:center;padding-block:40px}
+.done-card .stampmark{font-size:20px;margin-bottom:26px}
+
+/* ===== Formulaires ===== */
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+@media (max-width:600px){.form{grid-template-columns:1fr}}
+.form .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld>label,.fld>.lbl{font-size:14.5px;font-weight:600}
+.fld .hint{font-size:13.5px;color:var(--muted)}
+.in{width:100%;min-height:48px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;outline:none;font-size:16px}
+.in:focus{border-color:var(--stamp);box-shadow:0 0 0 3px var(--stamp-soft)}
+.in.bad{border-color:var(--bad)}
+textarea.in{min-height:90px;resize:vertical}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--stamp);border-color:var(--stamp);color:var(--on-stamp)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;cursor:pointer}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--stamp);flex:none}
+
+/* ===== Ma journée ===== */
+.day{padding-block:28px 64px;display:flex;flex-direction:column;gap:30px}
+.hello h1{font-size:clamp(30px,5vw,40px);font-weight:800}
+.hello p{color:var(--muted);font-size:18px;margin-top:6px}
+.ask{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:18px}
+.ask label{display:block;font-family:var(--f-display);font-weight:700;font-size:19px;margin-bottom:12px}
+.ask form{display:flex;gap:10px}
+.ask .big-in{font-size:17px;min-height:54px}
+@media (max-width:520px){.ask form{flex-direction:column}}
+.ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ideas button{border:1.5px solid var(--line);background:var(--paper);border-radius:99px;padding:8px 14px;font-size:15px;cursor:pointer;min-height:40px;text-align:left}
+.ideas button:hover{border-color:var(--stamp);color:var(--stamp)}
+.answer{margin-top:14px;background:var(--stamp-soft);border-radius:14px;padding:14px 16px;font-size:16.5px}
+.answer b{display:block;font-size:14px;color:var(--stamp);margin-bottom:2px}
+.sec h2{font-size:22px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.count{font-family:var(--f-body);font-size:15px;font-weight:700;background:var(--stamp);color:var(--on-stamp);border-radius:99px;min-width:28px;height:28px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center}
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card.urgent{border-color:var(--warn)}
+.card.info{border-style:dashed}
+.card .why{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted)}
+.card .why .dot{width:9px;height:9px;border-radius:50%;background:var(--stamp);flex:none}
+.card.urgent .why{color:var(--warn);font-weight:600}.card.urgent .why .dot{background:var(--warn)}
+.card h3{font-family:var(--f-body);font-size:19px;font-weight:600;letter-spacing:0;line-height:1.35}
+.card .note{font-size:15.5px;color:var(--muted)}
+.card .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media (max-width:520px){.card .acts{flex-direction:column;align-items:stretch}}
+.card .stampmark{position:absolute;right:18px;top:16px}
+.card.leaving{opacity:.55;pointer-events:none;transition:opacity .3s}
+.docbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:1.5px dashed var(--line);background:var(--soft);border-radius:14px;cursor:pointer;text-align:left;font-weight:600;color:var(--stamp);font-size:16px}
+.docbtn:hover{border-color:var(--stamp);border-style:solid}
+.docbtn svg{width:24px;height:24px;flex:none}
+.docbtn span:not(.arr){flex:1;min-width:0}
+.docbtn .arr{font-size:22px;line-height:1}
+.allgood{background:var(--ok-soft);color:var(--ok);border-radius:18px;padding:22px;font-size:17px;font-weight:600;display:flex;gap:14px;align-items:center}
+.allgood .stampmark{color:var(--ok);border-color:var(--ok)}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.empty b{font-size:17px}
+.empty span{color:var(--muted);font-size:15.5px}
+.money{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:620px){.money{grid-template-columns:1fr}}
+.tile{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.tile .k{font-size:14px;color:var(--muted)}
+.tile .v{font-family:var(--f-display);font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .s{font-size:13.5px;color:var(--muted)}
+.gauge{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:8px}
+.gauge i{display:block;height:100%;background:var(--stamp);border-radius:99px}
+.gauge.warn i{background:var(--warn)}
+.list{background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .date{flex:none;width:58px;text-align:center;line-height:1.1}
+.row .date b{display:block;font-family:var(--f-display);font-size:24px;font-weight:800}
+.row .date span{font-size:13px;color:var(--muted);text-transform:uppercase;font-weight:600}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-weight:600}
+.row .tx span{display:block;font-size:15px;color:var(--muted)}
+.when{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.when.soon{color:var(--warn)}
+.fine{font-size:14px;color:var(--muted);margin-top:10px}
+.donebox summary{cursor:pointer;font-family:var(--f-display);font-weight:800;font-size:22px;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}
+.donebox summary::-webkit-details-marker{display:none}
+.donebox summary::after{content:"Afficher";font-family:var(--f-body);font-size:15px;font-weight:600;color:var(--stamp)}
+.donebox[open] summary::after{content:"Masquer"}
+.donebox .list{margin-top:12px}
+.donebox .row .t{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;width:76px;flex:none}
+
+/* ===== Listes (documents, clients) ===== */
+.page{padding-block:28px 64px;display:flex;flex-direction:column;gap:18px}
+.page-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.page-top h1{font-size:clamp(28px,5vw,36px);font-weight:800}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button{min-height:42px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.search{position:relative}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+.search .in{padding-left:44px}
+.drow{display:flex;align-items:center;gap:14px;width:100%;padding:14px 18px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;cursor:pointer;color:inherit}
+.drow:last-child{border-bottom:0}
+.drow:hover{background:var(--soft)}
+.dic{flex:none;width:46px;height:54px;border-radius:8px;border:1.5px solid var(--line);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--stamp);background:var(--card)}
+.dic.devis{color:var(--ok)}.dic.recue{color:var(--muted)}.dic.avoir{color:var(--bad)}
+.avatar{flex:none;width:46px;height:46px;border-radius:50%;background:var(--stamp-soft);color:var(--stamp);display:flex;align-items:center;justify-content:center;font-weight:700;font-family:var(--f-display)}
+.drow .tx{flex:1;min-width:0}.drow .tx b{display:block;overflow-wrap:anywhere}.drow .tx span{display:block;font-size:14.5px;color:var(--muted)}
+.drow .amt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.drow .amt b{font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.mute{background:var(--soft);color:var(--muted)}
+@media (max-width:480px){.drow{flex-wrap:wrap}.drow .amt{flex-direction:row;width:100%;justify-content:space-between;padding-left:60px}}
+
+/* ===== Réglages ===== */
+.set{padding-block:28px 64px;display:flex;flex-direction:column;gap:30px}
+.set h1{font-size:clamp(28px,5vw,36px);font-weight:800}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.check-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.check-list li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px}
+.check-list .ic{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.check-list .ic.ok{background:var(--ok-soft);color:var(--ok)}.check-list .ic.no{background:var(--warn-soft);color:var(--warn)}
+.switch{position:relative;width:56px;height:32px;border-radius:99px;background:var(--line);border:0;cursor:pointer;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"]::after{transform:translateX(24px)}
+.logo-prev{width:96px;height:96px;border:1.5px dashed var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:var(--doc-muted);font-size:13px;text-align:center}
+.logo-prev img{max-width:100%;max-height:100%;object-fit:contain}
+
+/* ===== Visionneuse / éditeur ===== */
+.viewer{position:fixed;inset:0;z-index:60;background:rgba(18,17,16,.9);display:flex;flex-direction:column}
+.vbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.vbar h2{flex:1;min-width:140px;font-size:18px;font-weight:800}
+.vscroll{flex:1;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.vactions{max-width:780px;margin:0 auto 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vwarn{max-width:780px;margin:0 auto 14px;background:var(--warn-soft);color:var(--warn);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:500}
+.vwarn ul{margin:4px 0 0;padding-left:20px}
+.editor{max-width:780px;margin:0 auto;background:var(--card);border-radius:18px;padding:clamp(16px,4vw,28px);display:flex;flex-direction:column;gap:18px}
+.editor h3{font-size:18px;font-weight:800}
+.lines{display:flex;flex-direction:column;gap:10px}
+.line{display:grid;grid-template-columns:1fr 84px 110px 90px 40px;gap:8px;align-items:end;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
+.line .fld>label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.line .in{min-height:44px;font-size:15.5px;padding:8px 10px}
+.line .del{min-height:44px;border:0;background:none;color:var(--bad);cursor:pointer;font-size:22px;line-height:1}
+.line.notva{grid-template-columns:1fr 84px 120px 40px}
+@media (max-width:620px){.line,.line.notva{grid-template-columns:1fr 1fr 40px}.line .f-desc{grid-column:1/-1}.line .f-tva{grid-column:1/3;grid-row:3}.line:not(.notva) .del{grid-row:3;grid-column:3}}
+.tot-live{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums}
+.tot-live b{font-family:var(--f-display);font-size:24px}
+.paper{position:relative;max-width:780px;margin:0 auto;background:var(--doc-paper);color:var(--doc-ink);border-radius:8px;box-shadow:0 30px 70px -30px rgba(0,0,0,.55);padding:clamp(26px,5vw,48px) clamp(18px,5vw,48px) 24px;font-size:13.5px;line-height:1.5;color-scheme:light;overflow:hidden}
+.p-band{position:absolute;left:0;right:0;top:0;height:8px;background:var(--doc-accent)}
+.p-head{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.p-from{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.p-logo{max-width:110px;max-height:60px;object-fit:contain;display:block}
+.p-co{font-family:var(--f-display);font-weight:800;font-size:20px;letter-spacing:-.02em;line-height:1.2}
+.p-small{font-size:12px;color:var(--doc-muted);line-height:1.6}
+.p-title{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-left:auto}
+.p-type{font-family:var(--f-display);font-weight:800;font-size:30px;color:var(--doc-accent);text-transform:uppercase;line-height:1}
+.p-cart{margin:0;background:var(--doc-soft);border-radius:8px;padding:9px 14px;display:grid;grid-template-columns:auto auto;gap:4px 24px;font-size:12.5px;min-width:230px}
+.p-cart dt{color:var(--doc-muted)}.p-cart dd{margin:0;text-align:right;font-weight:700}
+.p-parties{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 20px}
+@media (max-width:560px){.p-parties{grid-template-columns:1fr}.p-title{align-items:flex-start;margin-left:0}}
+.lbl-g{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--doc-accent);font-weight:700;margin-bottom:2px}
+.p-info{display:flex;flex-direction:column;gap:10px;min-width:0}
+.p-client{border:1px solid var(--doc-line);border-left:4px solid var(--doc-accent);border-radius:8px;padding:12px 16px;min-width:0}
+.p-client b{font-size:15px}
+.p-tablewrap{overflow-x:auto}
+.p-table{width:100%;border-collapse:separate;border-spacing:0;min-width:480px;font-variant-numeric:tabular-nums}
+.p-table th{background:var(--doc-accent);color:#fff;font-size:11.5px;text-align:left;padding:9px 10px;font-weight:700}
+.p-table th:first-child{border-radius:6px 0 0 6px}.p-table th:last-child{border-radius:0 6px 6px 0}
+.p-table td{padding:10px;vertical-align:top}
+.p-table tbody tr:nth-child(even) td{background:var(--doc-soft)}
+.p-table td.b{font-weight:700}.p-table td.m{color:var(--doc-muted)}
+.p-table .r{text-align:right;white-space:nowrap}
+.p-bottom{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--doc-line)}
+.p-pay{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.p-paid{align-self:flex-start;margin-top:6px;background:#DDF2E8;color:#137A53;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:5px 12px;border-radius:99px}
+.p-tot{flex:0 1 300px;margin-left:auto;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.p-tot .tr{display:flex;justify-content:space-between;gap:16px;font-size:13px}.p-tot .tr span:first-child{color:var(--doc-muted)}
+.p-grand{display:flex;justify-content:space-between;gap:16px;background:var(--doc-accent);color:#fff;border-radius:8px;padding:11px 14px;font-weight:800;font-size:16px;margin-top:4px}
+.p-legal{font-size:11.5px;text-align:right;color:var(--doc-muted)}
+.p-note{background:var(--doc-soft);border-radius:8px;padding:12px 16px;margin-top:20px;font-size:13px}
+.p-cond{margin-top:18px;font-size:11px;color:var(--doc-muted);display:flex;flex-direction:column;gap:3px}
+.p-sign{margin:20px 0 0 auto;max-width:360px;border:1px solid var(--doc-line);border-radius:8px;padding:12px 16px;min-height:118px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--doc-muted)}
+.p-sign .ln{margin-top:auto;border-bottom:1px dashed #C8C4BC}
+.p-foot{margin-top:26px;padding-top:10px;border-top:1px solid var(--doc-line);font-size:10.5px;color:var(--doc-muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.p-recu img{max-height:520px;border-radius:8px;border:1px solid var(--doc-line);margin-top:16px}
+.p-status{display:inline-block;font-size:11px;font-weight:700;padding:1px 9px;border-radius:99px}
+.p-status.ok{background:#DDF2E8;color:#137A53}.p-status.bad{background:#FBE2DF;color:#B8322A}.p-status.warn{background:#F7EED2;color:#8A6400}.p-status.mute{background:#EFEDE8;color:#66635D}
+/* Formules, essai, verrouillage */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:700px){.plans{grid-template-columns:1fr}}
+.plan{border:1.5px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card);min-width:0}
+.plan.cur{border-color:var(--stamp);box-shadow:0 0 0 1px var(--stamp)}
+.plan h3{font-size:19px}
+.plan .amt{font-family:var(--f-display);font-size:26px;font-weight:800;letter-spacing:-.02em}
+.plan .amt small{font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+.plan ul{margin:0;padding-left:18px;font-size:14.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.plan .foot{margin-top:auto;padding-top:6px;display:flex;flex-direction:column;gap:6px}
+.trial{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:var(--stamp);color:var(--on-stamp);border-radius:18px;padding:16px 18px}
+.trial b{font-family:var(--f-display);font-size:19px;display:block}
+.trial .btn{background:var(--on-stamp);color:var(--stamp);border-color:var(--on-stamp)}
+.trial.end{background:var(--warn-soft);color:var(--warn)}
+.trial.end .btn{background:var(--warn);color:var(--paper);border-color:var(--warn)}
+.trial-badge{display:inline-flex;align-items:center;gap:10px;background:var(--stamp-soft);color:var(--stamp);font-weight:700;border-radius:99px;padding:9px 16px;font-size:15.5px;margin-top:22px}
+.trial-badge svg{width:20px;height:20px;flex:none}
+.lock{position:fixed;inset:0;z-index:120;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:24px}
+.lock-box{max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.lock-box svg{width:64px;height:64px}
+.pin{font-family:var(--f-mono);font-size:26px;letter-spacing:.4em;text-align:center}
+.mailv{max-width:780px;margin:0 auto;background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.mailv dl{display:grid;grid-template-columns:84px 1fr;margin:0}
+.mailv dt,.mailv dd{margin:0;padding:12px 18px;border-bottom:1px solid var(--line);min-width:0;overflow-wrap:anywhere}
+.mailv dt{color:var(--muted);font-size:15px}
+.mbody{padding:20px 18px;font-size:16.5px;outline:none;white-space:pre-wrap}
+.mbody[contenteditable="true"]{box-shadow:inset 0 0 0 2px var(--stamp)}
+
+/* Fenêtre de dialogue intégrée */
+.dlg{position:fixed;inset:0;z-index:80;background:rgba(18,17,16,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+@media (min-width:640px){.dlg{align-items:center}}
+.dlg-box{background:var(--card);border-radius:20px;padding:22px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 32px);overflow:auto;margin-bottom:env(safe-area-inset-bottom,0px)}
+.dlg-box h2{font-size:21px;font-weight:800}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:14px;font-size:16px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:90;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.scanst{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:var(--soft,rgba(30,77,58,.07))}.scanst.busy{color:var(--stamp)}.scanst.ok{color:var(--stamp);font-weight:600}.scanst.warn{color:var(--bad)}.in.auto{box-shadow:0 0 0 2px rgba(30,77,58,.35);background:rgba(30,77,58,.06)}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="logo" href="#accueil" aria-label="Tampon, accueil">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="var(--stamp)"/><g transform="rotate(-10 256 256)"><circle cx="256" cy="256" r="150" fill="none" stroke="var(--paper)" stroke-width="30"/><rect x="190" y="190" width="132" height="34" rx="7" fill="var(--paper)"/><rect x="239" y="190" width="34" height="138" rx="7" fill="var(--paper)"/></g></svg>
+      <span class="lt">Tampon</span>
+    </a>
+    <nav class="tabs" id="appTabs" aria-label="Menu" hidden>
+      <a href="#journee" data-tab="journee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ma journée</a>
+      <a href="#documents" data-tab="documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>Documents</a>
+      <a href="#clients" data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.9.7 3.1 2.6 3.5 5.4"/></svg>Clients</a>
+      <a href="#reglages" data-tab="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</a>
+    </nav>
+    <a class="btn sm primary" href="#bienvenue" id="navStart">Commencer</a>
+  </div>
+</header>
+
+<!-- ================= ACCUEIL ================= -->
+<main id="v-accueil">
+  <div class="wrap hero">
+    <h1>Votre paperasse,<br><em>on s'en occupe.</em></h1>
+    <span class="stampmark anim" aria-hidden="true">TRAITÉ</span>
+    <p class="lede">Tampon est l'assistant administratif des indépendants et des TPE : factures, devis, relances, dates limites et classement. Il prépare, vous dites oui ou non.</p>
+    <div class="trial-badge" id="heroTrial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>14 jours gratuits de la formule Complet, sans carte bancaire</div>
+    <div class="ctas"><a class="btn primary" href="#bienvenue" id="heroCta">Essayer gratuitement 14 jours</a><button class="link" type="button" data-login id="heroLogin">J’ai déjà un compte</button></div>
+  </div>
+  <div class="wrap does">
+    <h2>Ce que Tampon fait pour vous</h2>
+    <ul>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><div><b>Il fait vos factures et vos devis</b><span>Avec toutes les mentions obligatoires, y compris celles de la facture électronique.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg><div><b>Il relance les clients qui n'ont pas payé</b><span>Une semaine, quinze jours puis un mois après l'échéance, de plus en plus fermement.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.7 5 3.3 5 1.6 5 3.6-2.2 3.1-5 3.1-5-1.2-5-3.1"/></svg><div><b>Il vous dit combien mettre de côté</b><span>Estimation de vos cotisations URSSAF au fur et à mesure de vos encaissements.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><div><b>Il vous rappelle chaque date limite</b><span>URSSAF, CFE, TVA : plus d'oubli.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><div><b>Il range vos justificatifs et prépare l'export comptable</b><span>Photo d'un ticket, livre des recettes, registre des achats : tout est prêt pour votre comptable.</span></div></li>
+    </ul>
+  </div>
+  <div class="wrap">
+    <div class="band">
+      <b>Prêt pour la facture électronique</b>
+      <p>Depuis le 1er septembre 2026, toutes les entreprises doivent pouvoir recevoir des factures électroniques. À partir du 1er septembre 2027, les TPE et micro-entreprises devront aussi les émettre. Tampon vous y prépare dès aujourd'hui :</p>
+      <ul>
+        <li>les nouvelles mentions obligatoires sur chaque facture (SIREN du client, nature de l'opération, adresse de livraison, option sur les débits) ;</li>
+        <li>des factures au format Factur-X, le format électronique reconnu en France ;</li>
+        <li>une liste de contrôle pour savoir ce qu'il vous manque.</li>
+      </ul>
+    </div>
+    <div class="promise"><b>Rien ne part sans votre accord.</b><p>Tampon prépare tout, mais c'est vous qui appuyez sur « Envoyer ». Vos données restent sur votre appareil, et vous pouvez les exporter à tout moment.</p></div>
+
+    <h2 class="sec-title" id="tarifs">Tarifs</h2>
+    <div class="prices">
+      <div class="price"><h3>Découverte</h3><div class="amt">0 €<small> / mois</small></div><ul><li>Factures et devis conformes</li><li>Rappels des dates limites</li><li>Export comptable</li><li>20 demandes par mois à l'assistant</li></ul></div>
+      <div class="price"><h3>Essentiel</h3><div class="amt">12 €<small> HT / mois</small></div><ul><li>Tout Découverte</li><li>Relances automatiques</li><li>Estimation URSSAF</li><li>Factur-X et facture électronique</li><li>300 demandes par mois à l'assistant</li></ul></div>
+      <div class="price best"><span class="tag">Essai gratuit 14 jours</span><h3>Complet</h3><div class="amt">25 €<small> HT / mois</small></div><ul><li>Tout Essentiel</li><li>Assistant branché sur vos emails et votre agenda (bientôt)</li><li>Connexion à votre banque (prochainement)</li><li>Lecture automatique de vos factures reçues</li><li>Installation avec vous, en personne ou en visio</li></ul></div>
+    </div>
+    <p class="fineprint">Chaque nouvel espace profite de la formule Complet pendant 14 jours, sans carte bancaire, puis repasse en Découverte si vous ne choisissez pas de formule. Prototype : toutes les fonctions sont gratuites pendant la phase de test.</p>
+  </div>
+  <footer><div class="wrap"><span>Tampon · un produit bnIA</span><span><a href="#aide">Aide</a> · <a href="#mentions">Mentions légales</a> · <a href="#confidentialite">Confidentialité</a></span></div></footer>
+</main>
+
+<!-- ================= PAGES LÉGALES ================= -->
+<main id="v-aide" hidden>
+  <div class="wrap prose">
+    <h1>Aide</h1>
+    <p>Les réponses aux questions les plus fréquentes. Une autre question ? Écrivez à <span class="todo">adresse email de contact à compléter</span>.</p>
+    <details class="faq"><summary>Comment installer Tampon sur mon téléphone ?</summary><p>Sur iPhone : ouvrez Tampon dans Safari, touchez le bouton Partager puis « Sur l’écran d’accueil ». Sur Android : ouvrez Tampon dans Chrome, touchez le menu ⋮ puis « Ajouter à l’écran d’accueil » ou « Installer l’application ». Rien à télécharger, aucun droit administrateur nécessaire.</p></details>
+    <details class="faq"><summary>Où sont mes données ? Sont-elles en sécurité ?</summary><p>Avec un compte, vos données sont enregistrées en ligne, sur des serveurs situés en Europe, et vous les retrouvez sur tous vos appareils. Chaque compte ne voit que ses propres données. Sans compte, elles restent uniquement sur cet appareil : pensez à télécharger une sauvegarde depuis Réglages. Vous pouvez aussi protéger l’appli par un code.</p></details>
+    <details class="faq"><summary>Comment faire une facture ?</summary><p>Dans Documents, touchez « Nouvelle facture », choisissez le client, ajoutez les lignes, puis « Finaliser la facture ». Vous pouvez aussi l’écrire dans Ma journée : « Fais une facture de 850 € pour M. Dupont ». Une facture finalisée reçoit son numéro et ne peut plus être modifiée : pour l’annuler, on fait un avoir.</p></details>
+    <details class="faq"><summary>Pourquoi Tampon me demande le SIREN de mes clients professionnels ?</summary><p>C’est une des nouvelles mentions obligatoires de la facture électronique, avec la nature de l’opération, l’adresse de livraison si elle est différente, et l’option pour le paiement de la TVA d’après les débits.</p></details>
+    <details class="faq"><summary>Qu’est-ce que la facture électronique de 2026-2027 ?</summary><p>Depuis le 1er septembre 2026, toutes les entreprises doivent pouvoir recevoir des factures électroniques. À partir du 1er septembre 2027, les TPE et micro-entreprises devront aussi les émettre via une plateforme agréée. Tampon produit vos factures au format Factur-X et vous indique, dans Réglages, ce qu’il vous manque.</p></details>
+    <details class="faq"><summary>L’estimation URSSAF est-elle exacte ?</summary><p>C’est une estimation, à partir des factures que vous avez marquées comme payées et du taux de votre activité. Elle ne comprend pas la contribution à la formation professionnelle ni l’impôt. Le montant à déclarer reste celui que vous avez réellement encaissé.</p></details>
+    <details class="faq"><summary>Comment fonctionne l’essai gratuit ?</summary><p>Chaque nouvel espace profite de la formule Complet pendant 14 jours, sans carte bancaire. Ensuite, vous passez en Découverte (gratuit) sauf si vous choisissez une formule. Un seul essai par SIRET.</p></details>
+    <details class="faq"><summary>Comment résilier mon abonnement ?</summary><p>Dans Réglages, « Gérer mon abonnement ». La résiliation prend effet à la fin du mois payé ; vos documents restent accessibles en formule Découverte.</p></details>
+    <details class="faq"><summary>Comment supprimer mon compte et mes données ?</summary><p>Dans Réglages, section Mon compte, « Supprimer mon compte ». Tout est effacé définitivement. Téléchargez d’abord une sauvegarde si vous voulez garder vos documents : vous devez conserver vos factures 10 ans.</p></details>
+    <p><a href="#accueil">Retour à l’accueil</a></p>
+  </div>
+</main>
+<main id="v-mentions" hidden>
+  <div class="wrap prose">
+    <h1>Mentions légales</h1>
+    <h2>Éditeur du site</h2>
+    <p>bnIA, <span class="todo">forme juridique, nom du responsable, adresse et SIRET à compléter</span>.<br>Contact : <span class="todo">adresse email à compléter</span>.</p>
+    <p>Directeur de la publication : <span class="todo">nom à compléter</span>.</p>
+    <h2>Hébergement</h2>
+    <p>GitHub Pages, service de GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
+    <h2>Nature du service</h2>
+    <p>Tampon est un prototype en phase de test. Les montants, dates limites et estimations de cotisations qu'il affiche sont indicatifs : vérifiez-les sur les sites officiels (urssaf.fr, impots.gouv.fr) ou auprès de votre comptable. Tampon n'est pas une plateforme agréée de facturation électronique.</p>
+    <h2>Propriété intellectuelle</h2>
+    <p>Le nom Tampon, son logo et le contenu de ce site appartiennent à bnIA. Toute reproduction sans autorisation est interdite.</p>
+    <p><a href="#accueil">Retour à l'accueil</a></p>
+  </div>
+</main>
+<main id="v-confidentialite" hidden>
+  <div class="wrap prose">
+    <h1>Politique de confidentialité</h1>
+    <h2>Où sont vos données ?</h2>
+    <p><b>Scanner de justificatifs</b> : la lecture des photos se fait entièrement sur votre appareil. La photo n’est envoyée à aucun service extérieur pour être lue.</p>
+    <p><b>Sans compte</b>, les informations que vous saisissez (entreprise, clients, factures, photos de justificatifs) restent uniquement dans le navigateur de votre appareil. Si vous videz les données du navigateur, elles sont effacées : faites des sauvegardes depuis Réglages.</p>
+    <p><b>Avec un compte</b>, elles sont aussi enregistrées chez notre hébergeur de données, Supabase, sur des serveurs situés en Allemagne (Union européenne). Chaque compte n’a accès qu’à ses propres données. Elles servent uniquement à faire fonctionner Tampon : elles ne sont ni vendues, ni utilisées à des fins publicitaires. Elles sont conservées tant que votre compte existe, et effacées quand vous le supprimez.</p>
+    <h2>Paiement</h2>
+    <p>Les abonnements sont payés via Stripe. Vos coordonnées bancaires sont saisies sur la page sécurisée de Stripe et ne passent jamais par Tampon.</p>
+    <h2>Services tiers</h2>
+    <p>Pour afficher les polices de caractères, votre navigateur contacte Google Fonts, qui reçoit votre adresse IP. Aucun outil de mesure d’audience ni cookie publicitaire n’est utilisé. Tampon garde votre session de connexion dans votre navigateur.</p>
+    <h2>Vos droits</h2>
+    <p>Vous pouvez à tout moment exporter ou effacer vos données depuis Réglages. Vous pouvez aussi supprimer votre compte depuis Réglages : tout est effacé définitivement. Pour toute question sur vos données personnelles, écrivez à <span class="todo">adresse email à compléter</span>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+    <h2>Évolutions</h2>
+    <p>Quand Tampon proposera la connexion à vos emails, à votre agenda ou à votre banque, cette politique sera mise à jour et votre accord vous sera demandé avant toute connexion.</p>
+    <p><a href="#accueil">Retour à l'accueil</a></p>
+  </div>
+</main>
+
+<!-- ================= QUESTIONNAIRE ================= -->
+<main id="v-bienvenue" hidden>
+  <div class="wrap q">
+    <div class="prog"><div class="bar"><i id="progBar"></i></div><span class="n" id="progTxt"></span></div>
+    <form id="qForm" novalidate>
+      <div id="qBody" aria-live="polite"></div>
+      <div class="foot" id="qFoot">
+        <button type="button" class="link muted" id="qBack">‹ Retour</button>
+        <button type="submit" class="btn primary" id="qNext">Continuer</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<!-- ================= MA JOURNÉE ================= -->
+<main id="v-journee" hidden>
+  <div class="wrap day">
+    <div id="trialBar"></div>
+    <div class="hello"><h1 id="hello">Bonjour</h1><p id="helloSub"></p></div>
+    <div class="ask">
+      <label for="askIn">Que voulez-vous que je fasse ?</label>
+      <form id="askForm"><input class="big-in" id="askIn" maxlength="500" autocomplete="off" placeholder="Écrivez ici, comme à une personne"><button class="btn primary" type="submit">Demander</button></form>
+      <div class="ideas" id="ideas"></div>
+      <div class="answer" id="answer" hidden></div>
+    </div>
+    <section class="sec" id="startSec" hidden aria-labelledby="h-start"><h2 id="h-start">Pour bien démarrer <button class="link muted" type="button" id="startHide" style="margin-left:auto;font-size:14px;font-family:var(--f-body)">Masquer</button></h2><div class="panel start" id="start"></div></section>
+    <section class="sec" aria-labelledby="h-todo">
+      <h2 id="h-todo">À valider <span class="count" id="todoCount"></span></h2>
+      <div class="cards" id="todo"></div>
+    </section>
+    <section class="sec" aria-labelledby="h-money" id="moneySec">
+      <h2 id="h-money">Votre argent</h2>
+      <div class="money" id="money"></div>
+      <p class="fine" id="moneyNote"></p>
+    </section>
+    <section class="sec" aria-labelledby="h-next">
+      <h2 id="h-next">À venir</h2>
+      <div class="list" id="next"></div>
+      <p class="fine">Dates indicatives : vérifiez-les sur votre espace URSSAF et sur impots.gouv.fr.</p>
+    </section>
+    <details class="donebox sec">
+      <summary>Journal <span class="count" id="doneCount"></span></summary>
+      <div class="list" id="done"></div>
+    </details>
+  </div>
+</main>
+
+<!-- ================= DOCUMENTS ================= -->
+<main id="v-documents" hidden>
+  <div class="wrap page">
+    <div class="page-top"><h1>Documents</h1>
+      <div class="row-btns"><button class="btn sm primary" type="button" data-new="facture">Nouvelle facture</button><button class="btn sm" type="button" data-new="devis">Nouveau devis</button></div></div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label for="docSearch" hidden>Rechercher</label><input class="in" id="docSearch" type="search" placeholder="Rechercher un client, un numéro, un montant"></div>
+    <div class="filters" id="docFilters" role="group" aria-label="Filtrer"></div>
+    <div class="list" id="docList"></div>
+    <div class="row-btns"><button class="btn sm primary" type="button" id="scanRecue">📷 Scanner une facture reçue</button><button class="btn sm" type="button" id="addRecue">Saisir à la main</button><button class="btn sm" type="button" id="exportBtn">Exporter pour le comptable</button></div>
+  </div>
+</main>
+
+<!-- ================= CLIENTS ================= -->
+<main id="v-clients" hidden>
+  <div class="wrap page">
+    <div class="page-top"><h1>Clients</h1><button class="btn sm primary" type="button" id="newClient">Nouveau client</button></div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label for="cliSearch" hidden>Rechercher un client</label><input class="in" id="cliSearch" type="search" placeholder="Rechercher un client"></div>
+    <div class="list" id="cliList"></div>
+  </div>
+</main>
+
+<!-- ================= RÉGLAGES ================= -->
+<main id="v-reglages" hidden>
+  <div class="wrap set" id="setRoot"></div>
+</main>
+
+<!-- Visionneuse et éditeur -->
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vTitle" hidden>
+  <div class="vbar"><h2 id="vTitle"></h2><div class="row-btns" id="vTools"></div><button class="btn sm" type="button" id="vClose">Fermer</button></div>
+  <div class="vscroll" id="vScroll"><div id="vBody"></div></div>
+</div>
+<!-- Petite fenêtre de dialogue -->
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" hidden><div class="dlg-box" id="dlgBox"></div></div>
+<div class="lock" id="lock" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fileIn" accept="image/*,application/pdf" hidden>
+<input type="file" id="logoIn" accept="image/*" hidden>
+<input type="file" id="importIn" accept="application/json,.json" hidden>
+<script src="vendor/jspdf-2.5.1.umd.min.js"></script>
+<script src="vendor/pdf-lib-1.17.1.min.js"></script>
+<script src="vendor/supabase-2.45.4.js"></script>
+<script src="app.js?v=8"></script>
+</body>
+</html>
