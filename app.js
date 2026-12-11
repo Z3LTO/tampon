@@ -23,8 +23,10 @@ const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.',
 const MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const ICON_DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>';
 
+let CAPTURE=null;// quand il est posé, download() garde le fichier au lieu de le télécharger (partage)
 function download(name,data,type){
   const blob=data instanceof Blob?data:new Blob([data],{type:type||'application/octet-stream'});
+  if(CAPTURE){CAPTURE.file=new File([blob],name,{type:blob.type||'application/pdf'});return}
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);
 }
@@ -847,14 +849,22 @@ function finalize(d){
 function sendDialog(d){
   const c=docClient(d);const m=mailFor(d,'envoi');
   dialog(`<h2 id="dlgTitle">${esc(titleOf(d))} est ${d.type==='devis'?'prêt':'prête'}</h2>
-    <p>Envoyez-${d.type==='devis'?'le':'la'} à ${esc(c.nom)}${c.email?` (<span class="mono">${esc(c.email)}</span>)`:''} : téléchargez le PDF, puis joignez-le à votre email avec le message ci-dessous.</p>
-    <div class="row-btns"><button class="btn primary" type="button" id="sdPdf">Télécharger le PDF</button><button class="btn" type="button" id="sdCopy">Copier le message</button>${c.email?`<a class="btn" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(m.objet)}&body=${encodeURIComponent(m.body)}">Ouvrir mon email</a>`:''}</div>
+    <p>Envoyez-${d.type==='devis'?'le':'la'} à ${esc(c.nom)}${c.email?` (<span class="mono">${esc(c.email)}</span>)`:''} : touchez « Envoyer avec le PDF » et choisissez votre application (Mail, Gmail, WhatsApp…) : le PDF et le message sont déjà prêts.</p>
+    <div class="row-btns"><button class="btn primary" type="button" id="sdShare">Envoyer avec le PDF</button><button class="btn" type="button" id="sdPdf">Télécharger le PDF</button><button class="btn" type="button" id="sdCopy">Copier le message</button>${c.email?`<a class="btn" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(m.objet)}&body=${encodeURIComponent(m.body)}">Ouvrir mon email</a>`:''}</div>
     <div class="mailv" style="margin:0"><dl><dt>Objet</dt><dd>${esc(m.objet)}</dd></dl><div class="mbody">${esc(m.body)}</div></div>
     <p class="fine" style="margin:0">Bientôt, Tampon l’enverra pour vous depuis votre boîte mail, puis via votre plateforme agréée à partir de 2027.</p>
     <div class="row-btns"><button class="btn" type="button" data-dlg-close>Fermer</button></div>`,box=>{
+    box.querySelector('#sdShare').onclick=()=>sharePDF(d,m);
     box.querySelector('#sdPdf').onclick=()=>makePDF(d.id,can('facturx'));
     box.querySelector('#sdCopy').onclick=()=>copyText(m.objet+'\n\n'+m.body);
   });
+}
+/* Menu de partage du téléphone : PDF joint + texte du mail. Repli : téléchargement + copie du texte */
+async function sharePDF(d,m){
+  CAPTURE={};try{await makePDF(d.id,can('facturx'))}finally{var f=CAPTURE.file;CAPTURE=null}
+  const data={title:m.objet,text:m.objet+'\n\n'+m.body,files:f?[f]:[]};
+  if(f&&navigator.canShare&&navigator.canShare(data)){try{await navigator.share(data);return true}catch(e){if(e&&e.name==='AbortError')return false}}
+  if(f)download(f.name,f);copyText(m.objet+'\n\n'+m.body);toast('PDF téléchargé et message copié : collez-le dans votre email');return true;
 }
 function copyText(t){try{navigator.clipboard.writeText(t).then(()=>toast('Message copié'),()=>toast('Copie impossible ici : sélectionnez le texte'))}catch(e){toast('Copie impossible ici : sélectionnez le texte')}}
 
@@ -873,11 +883,12 @@ function openMail(id,kind){
   openViewer(kind==='devis'?'Relance du devis':kind===1?'Relance':kind===2?'2e relance':'Relance finale',`<button class="btn sm" type="button" id="mEdit">Modifier</button>`,
     `<article class="mailv"><dl><dt>À</dt><dd>${esc(c.nom)}${c.email?` · <span class="mono">${esc(c.email)}</span>`:' · <span style="color:var(--warn)">email à ajouter dans la fiche client</span>'}</dd><dt>Objet</dt><dd><b>${esc(m.objet)}</b></dd></dl><div class="mbody" id="mBody">${esc(m.body)}</div>
     <div style="padding:14px 18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px"><span class="fine" style="margin:0">Pièce jointe</span><button type="button" class="docbtn" id="mDoc">${ICON_DOC}<span>${esc(titleOf(d))}.pdf</span><span class="arr">›</span></button></div></article>
-    <div class="vactions" style="margin-top:14px"><button class="btn primary" type="button" id="mSent">Copier et marquer comme envoyée</button>${c.email?`<a class="btn" id="mMailto" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(m.objet)}&body=${encodeURIComponent(m.body)}">Ouvrir mon email</a>`:''}<button class="btn" type="button" id="mPdf">Télécharger la facture</button></div>`);
+    <div class="vactions" style="margin-top:14px"><button class="btn primary" type="button" id="mShare">Envoyer avec le PDF</button><button class="btn" type="button" id="mSent">Copier et marquer comme envoyée</button>${c.email?`<a class="btn" id="mMailto" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(m.objet)}&body=${encodeURIComponent(m.body)}">Ouvrir mon email</a>`:''}<button class="btn" type="button" id="mPdf">Télécharger la facture</button></div>`);
   const B=$('#vBody');
   $('#mEdit').onclick=()=>{const b=B.querySelector('#mBody');const on=b.contentEditable!=='true';b.contentEditable=on?'true':'false';$('#mEdit').textContent=on?'Terminer':'Modifier';if(on)b.focus()};
   B.querySelector('#mDoc').onclick=()=>openSheet(id);
   B.querySelector('#mPdf').onclick=()=>makePDF(id,can('facturx'));
+  B.querySelector('#mShare').onclick=async()=>{const ok=await sharePDF(d,{objet:m.objet,body:B.querySelector('#mBody').innerText});if(ok){d.relances=d.relances||[];d.relances.push({date:iso(today()),niveau:kind});log(kind==='devis'?`Relance du devis ${d.num} envoyée à ${c.nom}`:`Relance ${kind} de la facture ${d.num} envoyée à ${c.nom}`);save();closeViewer();toast('Relance notée')}};
   B.querySelector('#mSent').onclick=()=>{const body=B.querySelector('#mBody').innerText;copyText(m.objet+'\n\n'+body);d.relances=d.relances||[];d.relances.push({date:iso(today()),niveau:kind});log(kind==='devis'?`Relance du devis ${d.num} envoyée à ${c.nom}`:`Relance ${kind} de la facture ${d.num} envoyée à ${c.nom}`);save();closeViewer();toast('Relance notée. Le message est copié.')};
 }
 
@@ -1277,7 +1288,7 @@ async function makePDF(id,fx){
     doc.setTitle(`${TYPES[d.type]} ${d.num}`);doc.setAuthor(s.nomAffiche||'');doc.setCreator('Tampon');doc.setProducer('Tampon (bnIA)');doc.setSubject('Factur-X EN 16931');
     const xmp=`<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>3</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${x(TYPES[d.type]+' '+d.num)}</rdf:li></rdf:Alt></dc:title></rdf:Description><rdf:Description rdf:about="" xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"><fx:DocumentType>INVOICE</fx:DocumentType><fx:DocumentFileName>factur-x.xml</fx:DocumentFileName><fx:Version>1.0</fx:Version><fx:ConformanceLevel>EN 16931</fx:ConformanceLevel></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
     const st=doc.context.stream(xmp,{Type:'Metadata',Subtype:'XML'});doc.catalog.set(PDFName.of('Metadata'),doc.context.register(st));
-    const bytes=await doc.save();download(name,new Blob([bytes],{type:'application/pdf'}));toast('Facture Factur-X téléchargée');
+    const bytes=await doc.save();download(name,new Blob([bytes],{type:'application/pdf'}));if(!CAPTURE)toast('Facture Factur-X téléchargée');
   }catch(err){download(name,pdf.output('blob'),'application/pdf');toast('Factur-X indisponible : PDF simple téléchargé')}
 }
 
