@@ -455,7 +455,7 @@ function reply(q){
   if(/électronique|electronique|2027|factur-x|plateforme/.test(l))return {x:'Depuis le 1er septembre 2026, vous devez pouvoir recevoir des factures électroniques ; à partir du 1er septembre 2027, vous devrez aussi les émettre via une plateforme agréée. Tampon ajoute déjà les nouvelles mentions et produit vos factures au format Factur-X. Regardez la liste de contrôle dans Réglages.'};
   if(/rang|class|justif|ticket|reçu/.test(l))return {x:'Dans Documents, touchez « Scanner une facture reçue » et prenez la photo : je lis le fournisseur, la date, le montant et la TVA, vous vérifiez, puis vous enregistrez.'};
   if(/devis/.test(l))return {x:'Dites-moi pour qui, combien et pour quoi. Par exemple : « devis de 1 200 € pour Mme Durand, pose de parquet ».'};
-  return {x:'Pour l’instant, je sais préparer une facture ou un devis, vous dire qui ne vous a pas payé, estimer vos cotisations URSSAF et donner vos prochaines dates limites. Bientôt, je pourrai aussi lire vos emails et votre agenda, et prochainement votre banque.'};
+  return {generique:1,x:'Pour l’instant, je sais préparer une facture ou un devis, vous dire qui ne vous a pas payé, estimer vos cotisations URSSAF et donner vos prochaines dates limites. Bientôt, je pourrai aussi lire vos emails et votre agenda, et prochainement votre banque.'};
 }
 let lastAnswer=null;
 const LIMITE_MSG=lim=>`Vous avez utilisé vos ${lim} demandes à l’assistant ce mois-ci. Le compteur repart à zéro le 1er du mois prochain, ou passez à une formule supérieure. Le reste de Tampon fonctionne normalement.`;
@@ -479,20 +479,22 @@ function appliquer(a){const p=P();const msg=String(a.message||'').slice(0,400);
   if(a.type==='facturer_devis'&&doc&&doc.type==='devis'&&!doc.facture)return {x:msg,devis:doc.id,label:'Préparer la facture'};
   return {x:msg||'Je n’ai pas bien compris. Pouvez-vous reformuler ?'};
 }
-function showAnswer(){const A=lastAnswer,_a=$('#answer');_a.hidden=false;
+function showAnswer(){const A=lastAnswer,_a=$('#answer');_a.hidden=false;const ai=$('#askIn');if(ai)ai.blur();setTimeout(()=>_a.scrollIntoView({behavior:'smooth',block:'center'}),60);
   _a.innerHTML=`<b>Tampon</b>${esc(A.x)}${A.open?` <button type="button" class="link" data-open-doc="${esc(A.open)}">${esc(A.label)}</button>`:''}${A.mail?` <button type="button" class="link" data-ia-mail="${esc(A.mail)}" data-kind="${esc(String(A.kind))}">${esc(A.label)}</button>`:''}${A.devis?` <button type="button" class="link" data-ia-devis="${esc(A.devis)}">${esc(A.label)}</button>`:''}${A.plans?' <button type="button" class="link" data-goplans>Voir les formules</button>':''}`;renderDay();
 }
-async function ask(q){if(!q.trim())return;const p=P();const lim=planOf(p).asks;q=q.slice(0,500);
-  if(cloudUser()&&navigator.onLine){const _a=$('#answer');_a.hidden=false;_a.innerHTML='<b>Tampon</b>Je prépare…';
+async function ask(q){if(!q.trim())return;let iaKo=false;const p=P();const lim=planOf(p).asks;q=q.slice(0,500);
+  if(cloudUser()&&navigator.onLine){const _a=$('#answer');_a.hidden=false;_a.innerHTML='<b>Tampon</b>Je prépare…';$('#askIn').blur();_a.scrollIntoView({behavior:'smooth',block:'center'});
     try{const {data,error}=await sb.functions.invoke('tampon-assistant',{body:{q,ctx:iaContexte()}});
       if(data&&data.action){p.usage={m:monthKey(),n:+data.utilise||asksUsed(p)+1};save();lastAnswer=appliquer(data.action);return showAnswer()}
       let code='';try{code=error&&error.context&&(await error.context.json()).erreur}catch(e){}
       if(code==='limite'){lastAnswer={x:LIMITE_MSG(lim),plans:true};return showAnswer()}
     }catch(e){}
+    iaKo=true;
   }
   // repli sans compte, hors ligne ou IA indisponible : réponses simples sur l'appareil
   if(asksUsed(p)>=lim)lastAnswer={x:LIMITE_MSG(lim),plans:true};
-  else{p.usage={m:monthKey(),n:asksUsed(p)+1};save();lastAnswer=reply(q)}
+  else{p.usage={m:monthKey(),n:asksUsed(p)+1};save();lastAnswer=reply(q);
+    if(iaKo&&lastAnswer.generique)lastAnswer.x='L’assistant intelligent ne répond pas pour le moment, réessayez dans un instant. En attendant : '+lastAnswer.x.charAt(0).toLowerCase()+lastAnswer.x.slice(1)}
   showAnswer();
 }
 document.addEventListener('click',e=>{const m=e.target.closest('[data-ia-mail]');if(m){const k=m.dataset.kind;openMail(m.dataset.iaMail,k==='devis'?'devis':+k)}const v=e.target.closest('[data-ia-devis]');if(v)acceptDevis(v.dataset.iaDevis)});
