@@ -420,7 +420,7 @@ $('#todo').addEventListener('click',e=>{
 document.addEventListener('click',e=>{const n=e.target.closest('[data-new]');if(n){newDoc(n.dataset.new)}});
 
 /* =====================================================================
-   Demander à Tampon (réponses simulées, en attendant la vraie IA)
+   Demander à Tampon (IA en ligne, réponses simples en repli)
    ===================================================================== */
 function findOrCreateClient(nom){
   if(!nom)return null;const n=nom.trim();let c=DB.clients.find(x=>x.nom.toLowerCase()===n.toLowerCase());
@@ -456,10 +456,44 @@ function reply(q){
   return {x:'Pour l’instant, je sais préparer une facture ou un devis, vous dire qui ne vous a pas payé, estimer vos cotisations URSSAF et donner vos prochaines dates limites. Bientôt, je pourrai aussi lire vos emails et votre agenda, et prochainement votre banque.'};
 }
 let lastAnswer=null;
-function ask(q){if(!q.trim())return;const p=P();const lim=planOf(p).asks;q=q.slice(0,500);
-  if(asksUsed(p)>=lim)lastAnswer={x:`Vous avez utilisé vos ${lim} demandes à l’assistant ce mois-ci. Le compteur repart à zéro le 1er du mois prochain, ou passez à une formule supérieure. Le reste de Tampon fonctionne normalement.`,plans:true};
+const LIMITE_MSG=lim=>`Vous avez utilisé vos ${lim} demandes à l’assistant ce mois-ci. Le compteur repart à zéro le 1er du mois prochain, ou passez à une formule supérieure. Le reste de Tampon fonctionne normalement.`;
+const clientNom=d=>(docClient(d)||{}).nom||'';
+/* Ce que l'IA voit : noms des clients, devis ouverts et factures impayées, rien d'autre */
+function iaContexte(){const p=P();
+  return {aujourdhui:iso(today()),tva:avecTVA(p),clients:DB.clients.slice(0,80).map(c=>c.nom),
+    devis:DB.docs.filter(d=>d.type==='devis'&&d.num&&!d.facture&&!d.annulee).slice(0,30).map(d=>({num:d.num,client:clientNom(d),total:totals(d).ttc,date:d.date})),
+    impayees:DB.docs.filter(d=>dueAmount(d)>0).slice(0,30).map(d=>({num:d.num,client:clientNom(d),total:totals(d).ttc,echeance:d.ech,relances:(d.relances||[]).length}))};
+}
+/* L'IA propose, Tampon prépare un brouillon : rien n'est envoyé sans validation */
+function appliquer(a){const p=P();const msg=String(a.message||'').slice(0,400);
+  if((a.type==='devis'||a.type==='facture')&&Array.isArray(a.lignes)&&a.lignes.length){
+    const c=findOrCreateClient(String(a.client||'').slice(0,120));const d=newDocData(a.type,c&&c.id);const k=a.ttc&&avecTVA(p)?1/1.2:1;
+    d.lignes=a.lignes.slice(0,30).map(l=>({d:String(l.d||'Prestation').slice(0,200),q:+l.q>0?+l.q:1,u:String(l.u||'').slice(0,12),pu:r2(Math.max(0,+l.pu||0)*k),tva:20}));
+    DB.docs.unshift(d);save();const miss=clientMissing(c);
+    return {x:(msg||`J’ai préparé ${a.type==='devis'?'le devis':'la facture'}.`)+(miss.length?` Il me manque ${miss.join(', ')} : complétez avant l’envoi.`:' Vérifiez-le, puis envoyez-le.'),open:d.id,label:'Ouvrir le brouillon'};
+  }
+  const doc=a.doc&&DB.docs.find(d=>d.num===String(a.doc));
+  if(a.type==='relance'&&doc&&doc.num){const kind=doc.type==='devis'?'devis':Math.min(3,(doc.relances||[]).filter(r=>r.niveau!=='devis').length+1);return {x:msg,mail:doc.id,kind,label:'Voir la relance'}}
+  if(a.type==='facturer_devis'&&doc&&doc.type==='devis'&&!doc.facture)return {x:msg,devis:doc.id,label:'Préparer la facture'};
+  return {x:msg||'Je n’ai pas bien compris. Pouvez-vous reformuler ?'};
+}
+function showAnswer(){const A=lastAnswer,_a=$('#answer');_a.hidden=false;
+  _a.innerHTML=`<b>Tampon</b>${esc(A.x)}${A.open?` <button type="button" class="link" data-open-doc="${esc(A.open)}">${esc(A.label)}</button>`:''}${A.mail?` <button type="button" class="link" data-ia-mail="${esc(A.mail)}" data-kind="${esc(String(A.kind))}">${esc(A.label)}</button>`:''}${A.devis?` <button type="button" class="link" data-ia-devis="${esc(A.devis)}">${esc(A.label)}</button>`:''}${A.plans?' <button type="button" class="link" data-goplans>Voir les formules</button>':''}`;renderDay();
+}
+async function ask(q){if(!q.trim())return;const p=P();const lim=planOf(p).asks;q=q.slice(0,500);
+  if(cloudUser()&&navigator.onLine){const _a=$('#answer');_a.hidden=false;_a.innerHTML='<b>Tampon</b>Je prépare…';
+    try{const {data,error}=await sb.functions.invoke('tampon-assistant',{body:{q,ctx:iaContexte()}});
+      if(data&&data.action){p.usage={m:monthKey(),n:+data.utilise||asksUsed(p)+1};save();lastAnswer=appliquer(data.action);return showAnswer()}
+      let code='';try{code=error&&error.context&&(await error.context.json()).erreur}catch(e){}
+      if(code==='limite'){lastAnswer={x:LIMITE_MSG(lim),plans:true};return showAnswer()}
+    }catch(e){}
+  }
+  // repli sans compte, hors ligne ou IA indisponible : réponses simples sur l'appareil
+  if(asksUsed(p)>=lim)lastAnswer={x:LIMITE_MSG(lim),plans:true};
   else{p.usage={m:monthKey(),n:asksUsed(p)+1};save();lastAnswer=reply(q)}
-  const _a=$('#answer');_a.hidden=false;_a.innerHTML=`<b>Tampon</b>${esc(lastAnswer.x)}${lastAnswer.open?` <button type="button" class="link" data-open-doc="${esc(lastAnswer.open)}">${esc(lastAnswer.label)}</button>`:''}${lastAnswer.plans?' <button type="button" class="link" data-goplans>Voir les formules</button>':''}`;renderDay();return;const a=$('#answer');a.hidden=false;a.innerHTML=`<b>Tampon</b>${esc(lastAnswer.x)}${lastAnswer.open?` <button type="button" class="link" data-open-doc="${lastAnswer.open}">${esc(lastAnswer.label)}</button>`:''}`;renderDay()}
+  showAnswer();
+}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-ia-mail]');if(m){const k=m.dataset.kind;openMail(m.dataset.iaMail,k==='devis'?'devis':+k)}const v=e.target.closest('[data-ia-devis]');if(v)acceptDevis(v.dataset.iaDevis)});
 $('#askForm').addEventListener('submit',e=>{e.preventDefault();const i=$('#askIn');ask(i.value);i.value=''});
 $('#ideas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
 document.addEventListener('click',e=>{const o=e.target.closest('[data-open-doc]');if(o)openDoc(o.dataset.openDoc)});

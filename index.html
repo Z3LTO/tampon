@@ -498,6 +498,8 @@ textarea.in{min-height:90px;resize:vertical}
     <p><b>Scanner de justificatifs</b> : la lecture des photos se fait entièrement sur votre appareil. La photo n’est envoyée à aucun service extérieur pour être lue.</p>
     <p><b>Sans compte</b>, les informations que vous saisissez (entreprise, clients, factures, photos de justificatifs) restent uniquement dans le navigateur de votre appareil. Si vous videz les données du navigateur, elles sont effacées : faites des sauvegardes depuis Réglages.</p>
     <p><b>Avec un compte</b>, elles sont aussi enregistrées chez notre hébergeur de données, Supabase, sur des serveurs situés en Allemagne (Union européenne). Chaque compte n’a accès qu’à ses propres données. Elles servent uniquement à faire fonctionner Tampon : elles ne sont ni vendues, ni utilisées à des fins publicitaires. Elles sont conservées tant que votre compte existe, et effacées quand vous le supprimez.</p>
+    <h2>Assistant</h2>
+    <p>Quand vous êtes connecté à votre compte, vos demandes à l’assistant sont envoyées à Anthropic (modèle Claude) pour être comprises, avec le strict nécessaire : le texte de la demande, les noms de vos clients, et le numéro, le client et le montant de vos devis en attente et factures impayées. Anthropic ne s’en sert pas pour entraîner ses modèles. Tampon prépare ensuite un brouillon que vous vérifiez : rien n’est envoyé sans votre accord. Sans compte, l’assistant répond sur votre appareil, sans rien envoyer.</p>
     <h2>Paiement</h2>
     <p>Les abonnements sont payés via Stripe. Vos coordonnées bancaires sont saisies sur la page sécurisée de Stripe et ne passent jamais par Tampon.</p>
     <h2>Services tiers</h2>
@@ -598,6 +600,6 @@ textarea.in{min-height:90px;resize:vertical}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/pdf-lib-1.17.1.min.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
