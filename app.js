@@ -378,7 +378,7 @@ function renderDay(){
   const j=DB.journal.slice(-40).reverse();
   $('#doneCount').textContent=j.length;
   $('#done').innerHTML=j.length?j.map(x=>{const d=new Date(x.t);return `<div class="row"><span class="t">${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span><span class="tx">${esc(x.x)}</span></div>`}).join(''):'<div class="row"><span class="tx">Rien pour l’instant.</span></div>';
-  $('#ideas').innerHTML=['Fais une facture de 850 € pour M. Dupont','Fais un devis de 1 200 € pour Mme Durand, pose de parquet','Combien je dois mettre de côté pour l’URSSAF ?','Qui ne m’a pas payé ?'].map(s=>`<button type="button">${esc(s)}</button>`).join('');
+  $('#ideas').innerHTML=['Fais un devis de 3 h de plomberie à 45 € pour M. Durand','Relance Mme Martin pour sa facture','Le devis Durand est accepté, fais la facture','Qui ne m’a pas payé ?','Combien je dois mettre de côté pour l’URSSAF ?'].map(s=>`<button type="button">${esc(s)}</button>`).join('');
 }
 function renderMoney(){
   const p=P();const y=today().getFullYear();

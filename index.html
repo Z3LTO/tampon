@@ -397,6 +397,7 @@ textarea.in{min-height:90px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:14px;font-size:16px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:90;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .scanst{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:var(--soft,rgba(30,77,58,.07))}.scanst.busy{color:var(--stamp)}.scanst.ok{color:var(--stamp);font-weight:600}.scanst.warn{color:var(--bad)}.in.auto{box-shadow:0 0 0 2px rgba(30,77,58,.35);background:rgba(30,77,58,.06)}
+.ask-hint{margin:2px 0 10px;font-size:14px;opacity:.75}
 </style>
 </head>
 <body>
@@ -533,7 +534,8 @@ textarea.in{min-height:90px;resize:vertical}
     <div class="hello"><h1 id="hello">Bonjour</h1><p id="helloSub"></p></div>
     <div class="ask">
       <label for="askIn">Que voulez-vous que je fasse ?</label>
-      <form id="askForm"><input class="big-in" id="askIn" maxlength="500" autocomplete="off" placeholder="Écrivez ici, comme à une personne"><button class="btn primary" type="submit">Demander</button></form>
+      <p class="ask-hint" id="askHint">Parlez-moi normalement, comme à un collègue : pas besoin de mots précis. Je prépare, vous validez.</p>
+      <form id="askForm"><input class="big-in" id="askIn" maxlength="500" autocomplete="off" placeholder="Ex. : fais un devis de 3 h de plomberie à 45 € pour M. Durand"><button class="btn primary" type="submit">Demander</button></form>
       <div class="ideas" id="ideas"></div>
       <div class="answer" id="answer" hidden></div>
     </div>
@@ -600,6 +602,6 @@ textarea.in{min-height:90px;resize:vertical}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/pdf-lib-1.17.1.min.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
