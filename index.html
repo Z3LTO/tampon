@@ -532,8 +532,8 @@ textarea.in{min-height:90px;resize:vertical}
       <label for="askIn">Que voulez-vous que je fasse ?</label>
       <p class="ask-hint" id="askHint">Parlez-moi normalement, comme à un collègue : pas besoin de mots précis. Je prépare, vous validez.</p>
       <form id="askForm"><input class="big-in" id="askIn" maxlength="500" autocomplete="off" placeholder="Ex. : fais un devis de 3 h de plomberie à 45 € pour M. Durand"><button class="btn primary" type="submit">Demander</button></form>
+      <div class="answer" id="answer" hidden aria-live="polite"></div>
       <div class="ideas" id="ideas"></div>
-      <div class="answer" id="answer" hidden></div>
     </div>
     <section class="sec" id="startSec" hidden aria-labelledby="h-start"><h2 id="h-start">Pour bien démarrer <button class="link muted" type="button" id="startHide" style="margin-left:auto;font-size:14px;font-family:var(--f-body)">Masquer</button></h2><div class="panel start" id="start"></div></section>
     <section class="sec" aria-labelledby="h-todo">
@@ -598,6 +598,6 @@ textarea.in{min-height:90px;resize:vertical}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/pdf-lib-1.17.1.min.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
