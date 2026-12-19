@@ -275,7 +275,7 @@ function renderQ(){
       $('#qBody').insertAdjacentHTML('beforeend',`<div class="panel" style="margin-top:8px;text-align:left"><b style="font-size:18px">Créez votre compte gratuit</b><p class="help" style="margin:0">Pour retrouver vos factures sur tous vos appareils et ne jamais les perdre.</p>
         <div class="fld"><label for="qMail">Email</label><input class="in" id="qMail" type="email" autocomplete="username" value="${esc(ans.email||'')}"></div>
         <div class="fld"><label for="qPwd">Mot de passe (8 caractères minimum)</label><input class="in" id="qPwd" type="password" autocomplete="new-password" minlength="8"></div>
-        <span class="err" id="qErr" hidden></span><button class="link muted" type="button" id="qNoAcc" style="align-self:flex-start">Continuer sans compte (données sur cet appareil uniquement)</button></div>`);
+        <p class="fine" style="margin:0">En créant un compte, vous acceptez les <a href="./#cgu" target="_blank" rel="noopener">CGU</a> et la <a href="./#confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p><span class="err" id="qErr" hidden></span><button class="link muted" type="button" id="qNoAcc" style="align-self:flex-start">Continuer sans compte (données sur cet appareil uniquement)</button></div>`);
       $('#qNext').textContent='Créer mon compte et ouvrir Tampon';$('#qNoAcc').onclick=()=>finishQuiz(false);
     }else $('#qNext').textContent='Ouvrir Tampon';
     $('#qFoot').style.justifyContent='center';$('#qBack').hidden=true;$('#qNext').focus({preventScroll:true});return;
@@ -704,7 +704,7 @@ function renderSet(){
 
   <section class="sec"><h2>Mes données</h2><div class="panel"><p>${cloudUser()?'Vos données sont enregistrées en ligne dans votre compte, et gardées aussi sur cet appareil pour fonctionner sans réseau.':'Vos données sont gardées dans ce navigateur, sur cet appareil. Créez un compte pour les garder en ligne, ou faites une sauvegarde de temps en temps.'}${DB.meta&&DB.meta.lastBackup?` Dernière sauvegarde téléchargée : ${esc(fdate(DB.meta.lastBackup))}.`:''}</p>
     <div class="row-btns"><button class="btn sm" type="button" id="bkSave">Télécharger une sauvegarde</button><button class="btn sm" type="button" id="bkLoad">Restaurer une sauvegarde</button><button class="btn sm danger" type="button" id="wipe">Tout effacer</button></div></div></section>
-  <p class="fine"><a href="#aide">Aide</a> · <a href="#mentions">Mentions légales</a> · <a href="#confidentialite">Confidentialité</a></p>`;
+  <p class="fine"><a href="#aide">Aide</a> · <a href="#mentions">Mentions légales</a> · <a href="#confidentialite">Confidentialité</a> · <a href="#cgu">CGU</a></p>`;
   renderAccount();
   const S=id=>$(id);const val=id=>S(id)?S(id).value.trim():'';
   S('#sSiret').addEventListener('input',e=>{e.target.value=fmtSiret(e.target.value)});
@@ -1297,7 +1297,7 @@ async function makePDF(id,fx){
 /* =====================================================================
    Navigation
    ===================================================================== */
-const VIEWS=['accueil','aide','mentions','confidentialite','bienvenue','journee','documents','clients','reglages'];
+const VIEWS=['accueil','aide','mentions','confidentialite','cgu','bienvenue','journee','documents','clients','reglages'];
 const APP=['journee','documents','clients','reglages'];
 function refresh(){const v=current;if(!P())return;if(v==='journee')renderDay();if(v==='documents')renderDocs();if(v==='clients')renderClients();if(v==='reglages')renderSet()}
 let current='accueil';
@@ -1491,7 +1491,7 @@ function authDialog(mode){
     ${login?'':'<p class="fine" style="margin:0">Vos documents seront gardés en ligne et sur tous vos appareils.</p>'}
     <form id="auF" class="form" novalidate style="grid-template-columns:1fr"><div class="fld"><label for="auMail">Email</label><input class="in" id="auMail" type="email" autocomplete="username" value="${esc((P()&&P().email)||'')}"></div>
     <div class="fld"><label for="auPwd">Mot de passe${login?'':' (8 caractères minimum)'}</label><input class="in" id="auPwd" type="password" autocomplete="${login?'current-password':'new-password'}"></div>
-    <span class="err" id="auErr" hidden></span><div class="row-btns"><button class="btn primary" type="submit" id="auOk">${login?'Se connecter':'Créer mon compte'}</button><button class="btn" type="button" data-dlg-close>Annuler</button></div></form>
+    ${login?'':'<p class="fine" style="margin:0">En créant un compte, vous acceptez les <a href="./#cgu" target="_blank" rel="noopener">CGU</a> et la <a href="./#confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>'}<span class="err" id="auErr" hidden></span><div class="row-btns"><button class="btn primary" type="submit" id="auOk">${login?'Se connecter':'Créer mon compte'}</button><button class="btn" type="button" data-dlg-close>Annuler</button></div></form>
     <div class="row-btns">${login?'<button class="link" type="button" id="auForgot">Mot de passe oublié ?</button><button class="link" type="button" id="auSwitch">Créer un compte</button>':'<button class="link" type="button" id="auSwitch">J’ai déjà un compte</button>'}</div>`,box=>{
     const er=m=>{const e=box.querySelector('#auErr');e.textContent=m;e.hidden=!m};
     box.querySelector('#auSwitch').onclick=()=>authDialog(login?'signup':'login');

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tampon</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cxdcmaguipvztmctxkkh.supabase.co wss://cxdcmaguipvztmctxkkh.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cxdcmaguipvztmctxkkh.supabase.co wss://cxdcmaguipvztmctxkkh.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Tampon, votre assistant au quotidien : factures, devis, relances, dates limites et facture électronique 2027, pour les indépendants et les TPE.">
 <link rel="manifest" href="manifest.webmanifest?v=3">
@@ -18,10 +18,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tampon">
 <meta name="theme-color" content="#121110">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
+/* Polices hébergées avec l'appli (licence SIL OFL, voir fonts/) : aucun appel à Google Fonts */
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/schibsted-grotesk-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/schibsted-grotesk-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/schibsted-grotesk-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
 /* Layout : colonne unique, une chose à la fois ; papier clair + encre vert sapin */
 :root{
   --paper:#F6F5F2; --ink:#18181B; --muted:#5E5C57; --line:#E3E0D9; --card:#FFFFFF; --soft:#EFEDE8;
@@ -447,12 +453,12 @@ textarea.in{min-height:90px;resize:vertical}
     <h2 class="sec-title" id="tarifs">Tarifs</h2>
     <div class="prices">
       <div class="price"><h3>Découverte</h3><div class="amt">0 €<small> / mois</small></div><ul><li>Factures et devis conformes</li><li>Rappels des dates limites</li><li>Export comptable</li><li>20 demandes par mois à l'assistant</li></ul></div>
-      <div class="price"><h3>Essentiel</h3><div class="amt">12 €<small> HT / mois</small></div><ul><li>Tout Découverte</li><li>Relances automatiques</li><li>Estimation URSSAF</li><li>Factur-X et facture électronique</li><li>300 demandes par mois à l'assistant</li></ul></div>
-      <div class="price best"><span class="tag">Essai gratuit 14 jours</span><h3>Complet</h3><div class="amt">25 €<small> HT / mois</small></div><ul><li>Tout Essentiel</li><li>Assistant branché sur vos emails et votre agenda (bientôt)</li><li>Connexion à votre banque (prochainement)</li><li>Lecture automatique de vos factures reçues</li><li>Installation avec vous, en personne ou en visio</li></ul></div>
+      <div class="price"><h3>Essentiel</h3><div class="amt">12 €<small> / mois</small></div><ul><li>Tout Découverte</li><li>Relances automatiques</li><li>Estimation URSSAF</li><li>Factur-X et facture électronique</li><li>300 demandes par mois à l'assistant</li></ul></div>
+      <div class="price best"><span class="tag">Essai gratuit 14 jours</span><h3>Complet</h3><div class="amt">25 €<small> / mois</small></div><ul><li>Tout Essentiel</li><li>Assistant branché sur vos emails et votre agenda (bientôt)</li><li>Connexion à votre banque (prochainement)</li><li>Lecture automatique de vos factures reçues</li><li>Installation avec vous, en personne ou en visio</li></ul></div>
     </div>
     <p class="fineprint">Chaque nouvel espace profite de la formule Complet pendant 14 jours, sans carte bancaire, puis repasse en Découverte si vous ne choisissez pas de formule. Prototype : toutes les fonctions sont gratuites pendant la phase de test.</p>
   </div>
-  <footer><div class="wrap"><span>Tampon · un produit bnIA</span><span><a href="#aide">Aide</a> · <a href="#mentions">Mentions légales</a> · <a href="#confidentialite">Confidentialité</a></span></div></footer>
+  <footer><div class="wrap"><span>Tampon · un produit bnIA</span><span><a href="#aide">Aide</a> · <a href="#mentions">Mentions légales</a> · <a href="#confidentialite">Confidentialité</a> · <a href="#cgu">CGU</a></span></div></footer>
 </main>
 
 <!-- ================= PAGES LÉGALES ================= -->
@@ -488,6 +494,48 @@ textarea.in{min-height:90px;resize:vertical}
     <p><a href="#accueil">Retour à l'accueil</a></p>
   </div>
 </main>
+<main id="v-cgu" hidden>
+  <div class="wrap prose">
+    <h1>Conditions générales d’utilisation et de vente</h1>
+    <p class="fine">Version du 19 décembre 2026</p>
+    <h2>1. Objet</h2>
+    <p>Ces conditions encadrent l’utilisation de Tampon, application de gestion administrative destinée aux entrepreneurs, artisans et petites entreprises, éditée par bnIA (Benjamin Nascivet, entreprise individuelle, SIRET 884 938 721 00021, coordonnées dans les <a href="#mentions">mentions légales</a>). Tampon s’adresse aux professionnels. Créer un compte vaut acceptation de ces conditions.</p>
+    <h2>2. Formules et prix</h2>
+    <p>Découverte : gratuit. Essentiel : 12 € par mois. Complet : 25 € par mois. TVA non applicable, article 293 B du CGI : le prix affiché est le prix payé. Le détail de chaque formule est présenté sur la page d’accueil et dans Réglages.</p>
+    <p>Chaque nouvel espace profite de la formule Complet pendant 14 jours, sans carte bancaire et sans engagement. Un seul essai par SIRET. À la fin de l’essai, l’espace passe en Découverte, sauf si vous choisissez une formule payante.</p>
+    <h2>3. Paiement, durée et résiliation</h2>
+    <p>Les formules payantes sont payées chaque mois par carte, via Stripe, à la date anniversaire de la souscription. Elles sont sans engagement : vous résiliez à tout moment depuis Réglages, « Gérer mon abonnement ». La résiliation prend effet à la fin du mois payé ; le mois commencé n’est pas remboursé. Vos documents restent ensuite accessibles en formule Découverte.</p>
+    <p>Tout changement de prix est annoncé par e-mail au moins 30 jours avant de s’appliquer : vous pouvez résilier avant cette date.</p>
+    <h2>4. Nature du service</h2>
+    <p>Tampon est un prototype en phase de test. Nous faisons notre possible pour qu’il fonctionne en continu, sans pouvoir le garantir. Les montants, échéances et estimations de cotisations sont indicatifs : vérifiez-les auprès des organismes officiels ou de votre comptable. Tampon n’est pas une plateforme agréée de facturation électronique.</p>
+    <h2>5. Vos engagements</h2>
+    <p>Vous restez responsable des informations que vous saisissez, des documents que vous émettez et de leur envoi. Vous devez conserver vos factures pendant 10 ans : téléchargez régulièrement une sauvegarde depuis Réglages, surtout sans compte en ligne. Vous gardez votre mot de passe et votre code d’accès confidentiels.</p>
+    <h2>6. Responsabilité</h2>
+    <p>bnIA ne peut être tenu responsable d’un dommage indirect (perte de chiffre d’affaires, pénalité, perte de données non sauvegardées). Sauf faute lourde, la responsabilité de bnIA est limitée aux sommes payées pour Tampon au cours des 12 derniers mois.</p>
+    <h2>7. Vos données et votre compte</h2>
+    <p>Vous pouvez exporter vos données ou supprimer votre compte à tout moment depuis Réglages. La suppression efface tout définitivement. Le traitement de vos données personnelles est décrit dans la <a href="#confidentialite">politique de confidentialité</a>.</p>
+    <h2>8. Suspension</h2>
+    <p>bnIA peut suspendre un compte en cas d’usage frauduleux, d’atteinte à la sécurité du service ou de non-paiement, après vous avoir prévenu par e-mail, sauf urgence.</p>
+    <h2>9. Données de vos clients : engagements de bnIA comme sous-traitant</h2>
+    <p>Quand vous enregistrez dans Tampon des données personnelles de vos clients, vous en êtes le responsable de traitement et bnIA agit comme sous-traitant, au sens de l’article 28 du RGPD. bnIA s’engage à :</p>
+    <ul>
+      <li>traiter ces données uniquement pour faire fonctionner Tampon, selon vos instructions, qui sont l’usage que vous faites de l’application ;</li>
+      <li>ne jamais les vendre, ni les utiliser à ses propres fins ou pour de la publicité ;</li>
+      <li>garantir la confidentialité : seul l’éditeur peut accéder à l’infrastructure, et uniquement pour la maintenance ou à votre demande ;</li>
+      <li>assurer leur sécurité : connexion chiffrée, chaque compte limité à ses propres données, hébergement en Union européenne ;</li>
+      <li>faire appel uniquement aux sous-traitants suivants : Supabase (hébergement, Allemagne) et Anthropic (assistant, États-Unis, avec clauses contractuelles types). Tout nouveau sous-traitant vous sera annoncé par e-mail au moins 30 jours avant, et vous pourrez résilier si vous le refusez ;</li>
+      <li>vous aider à répondre aux demandes de vos clients qui exercent leurs droits, notamment grâce à l’export et à la suppression depuis Réglages ;</li>
+      <li>vous prévenir dans les 48 heures après avoir pris connaissance d’une violation de données qui les concerne ;</li>
+      <li>effacer ces données quand vous supprimez votre compte, sans en garder de copie ;</li>
+      <li>vous fournir, sur demande à <a href="mailto:contact@bnia.fr">contact@bnia.fr</a>, les informations utiles pour vérifier le respect de ces engagements.</li>
+    </ul>
+    <h2>10. Modification des conditions</h2>
+    <p>Toute modification de ces conditions vous est annoncée par e-mail ou dans l’application au moins 30 jours avant de s’appliquer. Si vous la refusez, vous pouvez résilier avant cette date.</p>
+    <h2>11. Droit applicable</h2>
+    <p>Ces conditions sont soumises au droit français. En cas de litige, après une tentative de solution amiable, les tribunaux de La Rochelle sont compétents.</p>
+    <p><a href="#accueil">Retour à l'accueil</a></p>
+  </div>
+</main>
 <main id="v-confidentialite" hidden>
   <div class="wrap prose">
     <h1>Politique de confidentialité</h1>
@@ -500,9 +548,16 @@ textarea.in{min-height:90px;resize:vertical}
     <h2>Paiement</h2>
     <p>Les abonnements sont payés via Stripe. Vos coordonnées bancaires sont saisies sur la page sécurisée de Stripe et ne passent jamais par Tampon.</p>
     <h2>Services tiers</h2>
-    <p>Pour afficher les polices de caractères, votre navigateur contacte Google Fonts, qui reçoit votre adresse IP. Aucun outil de mesure d’audience ni cookie publicitaire n’est utilisé. Tampon garde votre session de connexion dans votre navigateur.</p>
+    <p>Les polices de caractères sont hébergées avec Tampon : votre navigateur ne contacte aucun service tiers pour afficher l’appli. Aucun outil de mesure d’audience ni cookie n’est utilisé. Tampon garde votre session de connexion dans votre navigateur.</p>
+    <h2>Qui est responsable de quoi ?</h2>
+    <p><b>Vos données de compte</b> (nom, e-mail, entreprise, abonnement) : bnIA (Benjamin Nascivet, coordonnées dans les <a href="#mentions">mentions légales</a>) en est responsable. Base légale : l’exécution du contrat d’utilisation (<a href="#cgu">CGU</a>), et nos obligations légales pour la facturation.</p>
+    <p><b>Les données de vos clients</b> (noms, adresses, e-mails, montants) : c’est votre entreprise qui en est responsable. bnIA les traite seulement pour votre compte, comme sous-traitant, selon les engagements de l’article 9 des <a href="#cgu">CGU</a>.</p>
+    <h2>Transferts hors de l’Union européenne</h2>
+    <p>Anthropic (assistant) et Stripe (paiement) sont des sociétés américaines : les données qui leur sont envoyées peuvent être traitées aux États-Unis. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne. Vos données enregistrées restent hébergées en Allemagne.</p>
+    <h2>Durée de conservation</h2>
+    <p>Vos données sont conservées tant que votre compte existe. Elles sont effacées dès que vous supprimez votre compte, ou après 3 ans sans aucune connexion (nous vous prévenons par e-mail un mois avant). Les factures de votre abonnement Tampon sont gardées 10 ans, comme la loi l’impose.</p>
     <h2>Vos droits</h2>
-    <p>Vous pouvez à tout moment exporter ou effacer vos données depuis Réglages. Vous pouvez aussi supprimer votre compte depuis Réglages : tout est effacé définitivement. Pour toute question sur vos données personnelles, écrivez à <a href="mailto:contact@bnia.fr">contact@bnia.fr</a>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+    <p>Vous pouvez à tout moment exporter ou effacer vos données depuis Réglages. Vous pouvez aussi supprimer votre compte depuis Réglages : tout est effacé définitivement. Vous pouvez aussi demander l’accès, la rectification, la portabilité ou la limitation de vos données, ou vous opposer à leur utilisation. Pour toute question sur vos données personnelles, écrivez à <a href="mailto:contact@bnia.fr">contact@bnia.fr</a>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
     <h2>Évolutions</h2>
     <p>Quand Tampon proposera la connexion à vos emails, à votre agenda ou à votre banque, cette politique sera mise à jour et votre accord vous sera demandé avant toute connexion.</p>
     <p><a href="#accueil">Retour à l'accueil</a></p>
@@ -598,6 +653,6 @@ textarea.in{min-height:90px;resize:vertical}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/pdf-lib-1.17.1.min.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
