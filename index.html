@@ -452,11 +452,11 @@ textarea.in{min-height:90px;resize:vertical}
 
     <h2 class="sec-title" id="tarifs">Tarifs</h2>
     <div class="prices">
-      <div class="price"><h3>Découverte</h3><div class="amt">0 €<small> / mois</small></div><ul><li>Factures et devis conformes</li><li>Rappels des dates limites</li><li>Export comptable</li><li>20 demandes par mois à l'assistant</li></ul></div>
-      <div class="price"><h3>Essentiel</h3><div class="amt">12 €<small> / mois</small></div><ul><li>Tout Découverte</li><li>Relances automatiques</li><li>Estimation URSSAF</li><li>Factur-X et facture électronique</li><li>300 demandes par mois à l'assistant</li></ul></div>
-      <div class="price best"><span class="tag">Essai gratuit 14 jours</span><h3>Complet</h3><div class="amt">25 €<small> / mois</small></div><ul><li>Tout Essentiel</li><li>Assistant branché sur vos emails et votre agenda (bientôt)</li><li>Connexion à votre banque (prochainement)</li><li>Lecture automatique de vos factures reçues</li><li>Installation avec vous, en personne ou en visio</li></ul></div>
+      <div class="price"><h3>Découverte</h3><div class="amt">0 €<small> / mois</small></div><ul><li>Factures et devis conformes</li><li>Rappels des dates limites</li><li>Scanner de factures reçues</li><li>Export comptable</li><li>20 demandes par mois à l'assistant</li></ul></div>
+      <div class="price"><h3>Essentiel</h3><div class="amt">12 €<small> / mois</small></div><ul><li>Tout Découverte</li><li>Relances prêtes à envoyer</li><li>Estimation URSSAF</li><li>Factur-X et facture électronique</li><li>300 demandes par mois à l'assistant</li></ul></div>
+      <div class="price best"><span class="tag">Essai gratuit 14 jours</span><h3>Complet</h3><div class="amt">25 €<small> / mois</small></div><ul><li>Tout Essentiel</li><li>Assistant branché sur vos emails et votre agenda (bientôt)</li><li>Connexion à votre banque (prochainement)</li><li>1 000 demandes par mois à l'assistant</li><li>Installation avec vous, en personne ou en visio</li></ul></div>
     </div>
-    <p class="fineprint">Chaque nouvel espace profite de la formule Complet pendant 14 jours, sans carte bancaire, puis repasse en Découverte si vous ne choisissez pas de formule. Prototype : toutes les fonctions sont gratuites pendant la phase de test.</p>
+    <p class="fineprint">Chaque nouvel espace profite de la formule Complet pendant 14 jours, sans carte bancaire, puis repasse en Découverte si vous ne choisissez pas de formule. Phase de test : le paiement des formules Essentiel et Complet ouvrira bientôt.</p>
   </div>
   <footer><div class="wrap"><span>Tampon · un produit bnIA</span><span><a href="#aide">Aide</a> · <a href="#mentions">Mentions légales</a> · <a href="#confidentialite">Confidentialité</a> · <a href="#cgu">CGU</a></span></div></footer>
 </main>
@@ -471,6 +471,7 @@ textarea.in{min-height:90px;resize:vertical}
     <details class="faq"><summary>Comment faire une facture ?</summary><p>Dans Documents, touchez « Nouvelle facture », choisissez le client, ajoutez les lignes, puis « Finaliser la facture ». Vous pouvez aussi l’écrire dans Ma journée : « Fais une facture de 850 € pour M. Dupont ». Une facture finalisée reçoit son numéro et ne peut plus être modifiée : pour l’annuler, on fait un avoir.</p></details>
     <details class="faq"><summary>Pourquoi Tampon me demande le SIREN de mes clients professionnels ?</summary><p>C’est une des nouvelles mentions obligatoires de la facture électronique, avec la nature de l’opération, l’adresse de livraison si elle est différente, et l’option pour le paiement de la TVA d’après les débits.</p></details>
     <details class="faq"><summary>Qu’est-ce que la facture électronique de 2026-2027 ?</summary><p>Depuis le 1er septembre 2026, toutes les entreprises doivent pouvoir recevoir des factures électroniques. À partir du 1er septembre 2027, les TPE et micro-entreprises devront aussi les émettre via une plateforme agréée. Tampon produit vos factures au format Factur-X et vous indique, dans Réglages, ce qu’il vous manque.</p></details>
+    <details class="faq"><summary>Comment donner mes factures à ma plateforme agréée ?</summary><p>Dans Documents, touchez « Exporter pour le comptable », puis « Factures électroniques (Factur-X) ». Tampon prépare un dossier .zip avec toutes les factures et tous les avoirs de l’année au format Factur-X. Vérifiez que votre plateforme accepte le dépôt de fichiers dans ce format.</p></details>
     <details class="faq"><summary>L’estimation URSSAF est-elle exacte ?</summary><p>C’est une estimation, à partir des factures que vous avez marquées comme payées et du taux de votre activité. Elle ne comprend pas la contribution à la formation professionnelle ni l’impôt. Le montant à déclarer reste celui que vous avez réellement encaissé.</p></details>
     <details class="faq"><summary>Comment fonctionne l’essai gratuit ?</summary><p>Chaque nouvel espace profite de la formule Complet pendant 14 jours, sans carte bancaire. Ensuite, vous passez en Découverte (gratuit) sauf si vous choisissez une formule. Un seul essai par SIRET.</p></details>
     <details class="faq"><summary>Comment résilier mon abonnement ?</summary><p>Dans Réglages, « Gérer mon abonnement ». La résiliation prend effet à la fin du mois payé ; vos documents restent accessibles en formule Découverte.</p></details>
@@ -653,6 +654,6 @@ textarea.in{min-height:90px;resize:vertical}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/pdf-lib-1.17.1.min.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

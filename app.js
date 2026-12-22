@@ -41,6 +41,8 @@ let DB=blank();
 const ID_RE=/^[a-z0-9]{4,40}$/i;
 const safeImg=v=>typeof v==='string'&&/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const safeFile=f=>f&&typeof f==='object'&&typeof f.data==='string'&&/^data:(image\/(png|jpe?g|webp|gif)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(f.data)?{name:str(f.name).slice(0,120),type:f.data.slice(5,f.data.indexOf(';')),data:f.data}:null;
+/* Photo ou PDF rangé hors de la mémoire principale : ici, seulement sa référence */
+const refFile=f=>f&&typeof f==='object'&&ID_RE.test(f.k||'')?{name:str(f.name).slice(0,120),type:f.type==='application/pdf'?f.type:'image/jpeg',k:f.k,up:!!f.up}:null;
 function str(v){return typeof v==='string'?v.slice(0,2000):(typeof v==='number'?String(v):'')}
 const num=v=>{const n=+v;return isFinite(n)?n:0};
 const isoOk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
@@ -48,7 +50,7 @@ function cleanClient(c){if(!c||typeof c!=='object'||!ID_RE.test(c.id||''))return
 function cleanDoc(d){
   if(!d||typeof d!=='object'||!ID_RE.test(d.id||'')||!['facture','devis','avoir','recue'].includes(d.type))return null;
   const o={id:d.id,type:d.type,created:num(d.created),date:isoOk(d.date)||iso(today())};
-  if(d.type==='recue'){Object.assign(o,{fournisseur:str(d.fournisseur),ttc:num(d.ttc),tvaAmt:num(d.tvaAmt),cat:str(d.cat),paye:!!d.paye});const f=safeFile(d.file);if(f)o.file=f;return o}
+  if(d.type==='recue'){Object.assign(o,{fournisseur:str(d.fournisseur),ttc:num(d.ttc),tvaAmt:num(d.tvaAmt),cat:str(d.cat),paye:!!d.paye});const f=safeFile(d.file)||refFile(d.file);if(f)o.file=f;return o}
   Object.assign(o,{num:d.num?str(d.num).slice(0,30):null,clientId:ID_RE.test(d.clientId||'')?d.clientId:null,ech:isoOk(d.ech)||o.date,nature:['PS','LB','LBPS'].includes(d.nature)?d.nature:'PS',notes:str(d.notes),
     lignes:Array.isArray(d.lignes)?d.lignes.slice(0,200).map(l=>({d:str(l&&l.d),q:num(l&&l.q),u:str(l&&l.u),pu:num(l&&l.pu),tva:TAUX_TVA.includes(num(l&&l.tva))?num(l.tva):20})):[],
     relances:Array.isArray(d.relances)?d.relances.filter(r=>r&&isoOk(r.date)).map(r=>({date:r.date,niveau:r.niveau==='devis'?'devis':Math.min(3,Math.max(1,num(r.niveau)||1))})):[]});
@@ -63,14 +65,14 @@ function cleanDoc(d){
 function cleanDB(o){
   if(!o||typeof o!=='object')throw new Error('format');
   const d=blank();
-  if(o.profile&&typeof o.profile==='object'){const p=Object.assign(defaultsProfile(),{});Object.keys(o.profile).forEach(k=>{const v=o.profile[k];if(['outils'].includes(k))p.outils=Array.isArray(v)?v.filter(x=>OUTILS.some(t=>t.id===x)):[];else if(k==='usage')p.usage=v&&typeof v==='object'?{m:str(v.m).slice(0,7),n:num(v.n)}:null;else if(typeof v==='boolean')p[k]=v;else p[k]=str(v)});p.logo=safeImg(o.profile.logo);p.delai=Math.max(0,Math.min(60,num(p.delai)||30));d.profile=p}
+  if(o.profile&&typeof o.profile==='object'){const p=Object.assign(defaultsProfile(),{});Object.keys(o.profile).forEach(k=>{const v=o.profile[k];if(['outils'].includes(k))p.outils=Array.isArray(v)?v.filter(x=>OUTILS.some(t=>t.id===x)):[];else if(k==='usage')p.usage=v&&typeof v==='object'?{m:str(v.m).slice(0,7),n:num(v.n)}:null;else if(typeof v==='boolean')p[k]=v;else p[k]=str(v)});p.logo=safeImg(o.profile.logo);p.delai=p.delai===''||p.delai==null?30:Math.max(0,Math.min(60,num(p.delai)));d.profile=p}
   d.clients=(Array.isArray(o.clients)?o.clients:[]).map(cleanClient).filter(Boolean);
   d.catalogue=(Array.isArray(o.catalogue)?o.catalogue:[]).filter(i=>i&&ID_RE.test(i.id||'')).map(i=>({id:i.id,d:str(i.d),pu:num(i.pu),u:str(i.u),tva:TAUX_TVA.includes(num(i.tva))?num(i.tva):20}));
   d.docs=(Array.isArray(o.docs)?o.docs:[]).map(cleanDoc).filter(Boolean);
   if(o.seq&&typeof o.seq==='object')Object.keys(o.seq).forEach(k=>{if(/^[FDA]-\d{4}$/.test(k))d.seq[k]=Math.max(0,Math.floor(num(o.seq[k])))});
   d.journal=(Array.isArray(o.journal)?o.journal:[]).slice(-300).map(j=>({t:str(j&&j.t),x:str(j&&j.x)}));
   if(o.snooze&&typeof o.snooze==='object')Object.keys(o.snooze).forEach(k=>{if(isoOk(o.snooze[k])||o.snooze[k]==='9999-12-31')d.snooze[str(k).slice(0,80)]=o.snooze[k]});
-  if(o.meta&&typeof o.meta==='object')d.meta={lastBackup:isoOk(o.meta.lastBackup)||'',startHidden:!!o.meta.startHidden,uid:/^[0-9a-f-]{36}$/.test(o.meta.uid||'')?o.meta.uid:''};
+  if(o.meta&&typeof o.meta==='object')d.meta={lastBackup:isoOk(o.meta.lastBackup)||'',startHidden:!!o.meta.startHidden,dirty:!!o.meta.dirty,ver:num(o.meta.ver)||null,uid:/^[0-9a-f-]{36}$/.test(o.meta.uid||'')?o.meta.uid:''};
   if(o.sec&&typeof o.sec==='object'&&/^[0-9a-f]{32,128}$/.test(o.sec.hash||'')&&/^[0-9a-f]{16,64}$/.test(o.sec.salt||''))d.sec={hash:o.sec.hash,salt:o.sec.salt,iter:Math.max(100000,Math.floor(num(o.sec.iter)))};
   return d;
 }
@@ -81,7 +83,10 @@ function load(){
   if(DB.profile&&!DB.profile.plan){DB.profile.plan='essai';DB.profile.trialStart=iso(today())}
   if(DB.profile)save();
 }
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch(e){return false}}
 function save(){
+  // modification pas encore envoyée en ligne : gardé en mémoire même si l'appli est fermée tout de suite
+  if(cApplying===false&&DB.meta&&DB.meta.uid)DB.meta.dirty=true;
   try{localStorage.setItem(KEY,JSON.stringify(DB));if(typeof cloudQueue==='function')cloudQueue();return true}
   catch(e){toast('Mémoire de l’appareil pleine : supprimez des photos de justificatifs ou faites une sauvegarde.');return false}
 }
@@ -234,7 +239,7 @@ const dansJ=j=>j===0?'aujourd’hui':j===1?'demain':j<60?`dans ${j} jours`:`dans
    ===================================================================== */
 const TRIAL_DAYS=14;
 const PLANS=[
-  {id:'decouverte',nom:'Découverte',prix:0,asks:20,f:[],pts:['Factures et devis conformes','Rappels des dates limites','Export comptable','20 demandes par mois à l’assistant']},
+  {id:'decouverte',nom:'Découverte',prix:0,asks:20,f:[],pts:['Factures et devis conformes','Rappels des dates limites','Scanner de factures reçues','Export comptable','20 demandes par mois à l’assistant']},
   {id:'essentiel',nom:'Essentiel',prix:12,asks:300,f:['relances','urssaf','facturx'],pts:['Tout Découverte','Relances prêtes à envoyer','Estimation URSSAF','Facture électronique Factur-X','300 demandes par mois à l’assistant']},
   {id:'complet',nom:'Complet',prix:25,asks:1000,f:['relances','urssaf','facturx','outils'],pts:['Tout Essentiel','Assistant branché sur vos emails et votre agenda (bientôt)','Connexion à votre banque (prochainement)','Installation avec vous','1 000 demandes par mois à l’assistant']},
 ];
@@ -372,7 +377,7 @@ function renderDay(){
   $('#todoCount').textContent=n;$('#todoCount').hidden=!n;
   const hasDocs=DB.docs.some(d=>d.type!=='recue');
   $('#todo').innerHTML=n?todo.map(c=>`<article class="card ${c.urgent?'urgent':''} ${c.kind==='setup'||c.kind==='pa'?'info':''}" data-key="${esc(c.key)}"><div class="why"><span class="dot"></span>${esc(c.why)}</div><h3>${esc(c.title)}</h3>${c.note?`<p class="note">${esc(c.note)}</p>`:''}${c.doc?`<button type="button" class="docbtn" data-act="open">${ICON_DOC}<span>${esc(titleOf(docBy(c.doc)))}</span><span class="arr">›</span></button>`:''}<div class="acts">${c.acts.map(([k,l,pr])=>`<button class="btn ${pr?'primary':''}" type="button" data-act="${k}">${esc(l)}</button>`).join('')}</div></article>`).join('')
-    :hasDocs?`<div class="allgood"><span class="stampmark" aria-hidden="true">OK</span>Tout est à jour. Profitez de votre soirée.</div>`
+    :hasDocs?`<div class="allgood"><span class="stampmark" aria-hidden="true">OK</span>Tout est à jour. ${h<18?'Bonne journée.':'Profitez de votre soirée.'}</div>`
     :`<div class="empty"><b>Rien à valider pour l’instant.</b><span>Créez votre première facture ou votre premier devis, ou écrivez-le ci-dessus : « Fais une facture de 850 € pour M. Dupont ».</span><div class="row-btns" style="margin-top:8px"><button class="btn sm primary" type="button" data-new="facture">Nouvelle facture</button><button class="btn sm" type="button" data-new="devis">Nouveau devis</button></div></div>`;
   renderStart();
   renderMoney();
@@ -408,7 +413,7 @@ $('#todo').addEventListener('click',e=>{
   const a=b.dataset.act;
   if(a==='plans'){goPlans();return}
   if(a==='account'){authDialog('signup');return}
-  if(a==='backup'){downloadBackup();renderDay();return}
+  if(a==='backup'){downloadBackup().then(renderDay);return}
   if(a==='later'){DB.snooze[key]=addDays(iso(today()),1);save();renderDay();toast('D’accord, je vous le remets demain');return}
   if(a==='setup'){location.hash='reglages';setTimeout(()=>{const s=document.getElementById('sec-entreprise');if(s)s.scrollIntoView({behavior:'smooth'})},80);return}
   if(a==='einv'){location.hash='reglages';setTimeout(()=>{const s=document.getElementById('sec-einv');if(s)s.scrollIntoView({behavior:'smooth'})},80);return}
@@ -466,14 +471,17 @@ function iaContexte(){const p=P();
     devis:DB.docs.filter(d=>d.type==='devis'&&d.num&&!d.facture&&!d.annulee).slice(0,30).map(d=>({num:d.num,client:clientNom(d),total:totals(d).ttc,date:d.date})),
     impayees:DB.docs.filter(d=>dueAmount(d)>0).slice(0,30).map(d=>({num:d.num,client:clientNom(d),total:totals(d).ttc,echeance:d.ech,relances:(d.relances||[]).length}))};
 }
+const INFO_Q={urssaf:'urssaf',impayes:'qui doit payer',chiffre_affaires:'chiffre d’affaires',echeances:'date limite',facture_electronique:'facture électronique',ranger_facture:'ranger un ticket'};
 /* L'IA propose, Tampon prépare un brouillon : rien n'est envoyé sans validation */
 function appliquer(a){const p=P();const msg=String(a.message||'').slice(0,400);
   if((a.type==='devis'||a.type==='facture')&&Array.isArray(a.lignes)&&a.lignes.length){
-    const c=findOrCreateClient(String(a.client||'').slice(0,120));const d=newDocData(a.type,c&&c.id);const k=a.ttc&&avecTVA(p)?1/1.2:1;
-    d.lignes=a.lignes.slice(0,30).map(l=>({d:String(l.d||'Prestation').slice(0,200),q:+l.q>0?+l.q:1,u:String(l.u||'').slice(0,12),pu:r2(Math.max(0,+l.pu||0)*k),tva:20}));
+    const c=findOrCreateClient(String(a.client||'').slice(0,120));const d=newDocData(a.type,c&&c.id);const tx=l=>[20,10,5.5,2.1,0].includes(+l.tva)&&l.tva!=null?+l.tva:20;
+    d.lignes=a.lignes.slice(0,30).map(l=>({d:String(l.d||'Prestation').slice(0,200),q:+l.q>0?+l.q:1,u:String(l.u||'').slice(0,12),pu:r2(Math.max(0,+l.pu||0)/(a.ttc&&avecTVA(p)?1+tx(l)/100:1)),tva:tx(l)}));
     DB.docs.unshift(d);save();const miss=clientMissing(c);
     return {x:(msg||`J’ai préparé ${a.type==='devis'?'le devis':'la facture'}.`)+(miss.length?` Il me manque ${miss.join(', ')} : complétez avant l’envoi.`:' Vérifiez-le, puis envoyez-le.'),open:d.id,label:'Ouvrir le brouillon'};
   }
+  // chiffres et dates : calculés ici, sur l'appareil, jamais par l'IA
+  if(a.type==='info'&&INFO_Q[a.sujet])return reply(INFO_Q[a.sujet]);
   const doc=a.doc&&DB.docs.find(d=>d.num===String(a.doc));
   if(a.type==='relance'&&doc&&doc.num){const kind=doc.type==='devis'?'devis':Math.min(3,(doc.relances||[]).filter(r=>r.niveau!=='devis').length+1);return {x:msg,mail:doc.id,kind,label:'Voir la relance'}}
   if(a.type==='facturer_devis'&&doc&&doc.type==='devis'&&!doc.facture)return {x:msg,devis:doc.id,label:'Préparer la facture'};
@@ -698,7 +706,7 @@ function renderSet(){
   <section class="sec" id="sec-secu"><h2>Sécurité</h2><div class="panel">
     <p>${DB.sec?'Tampon demande votre code à chaque ouverture, et après 5 minutes sans l’utiliser.':'Protégez l’accès à Tampon par un code, si quelqu’un prend votre téléphone ou votre ordinateur.'}</p>
     <div class="row-btns">${DB.sec?'<button class="btn sm" type="button" data-pin="lock">Verrouiller maintenant</button><button class="btn sm" type="button" data-pin="set">Changer le code</button><button class="btn sm danger" type="button" data-pin="off">Retirer le code</button>':'<button class="btn sm primary" type="button" data-pin="set">Créer un code</button>'}</div>
-    <p class="fine" style="margin:0">Vos données restent sur cet appareil et ne sont envoyées à personne. Le code bloque l’accès à l’appli ; pour ne rien perdre, faites aussi des sauvegardes.</p></div></section>
+    <p class="fine" style="margin:0">Le code protège Tampon sur cet appareil uniquement. Il bloque l’accès à l’appli ; pour ne rien perdre, faites aussi des sauvegardes.</p></div></section>
 
   <section class="sec" id="sec-compte"><h2>Mon compte</h2><div class="panel" id="accountPanel"></div></section>
 
@@ -738,9 +746,9 @@ function renderSet(){
     confirmBox(`Passer en ${pl.nom} ?`,txt,`Choisir ${pl.nom}`,()=>{p.plan=pl.id;save();log(`Formule ${pl.nom} choisie`);renderSet();toast(`Formule ${pl.nom} activée`)})});
   $$('#setRoot [data-pin]').forEach(b=>b.onclick=()=>{const k=b.dataset.pin;if(k==='set')pinDialog();if(k==='lock')lockNow();if(k==='off')confirmBox('Retirer le code ?','Tampon s’ouvrira sans code sur cet appareil.','Retirer le code',()=>{DB.sec=null;save();renderSet();toast('Code retiré')},true)});
   if(S('#manageSub'))S('#manageSub').onclick=()=>openPortal();
-  S('#bkSave').onclick=()=>{downloadBackup();renderSet()};
+  S('#bkSave').onclick=()=>downloadBackup().then(renderSet);
   S('#bkLoad').onclick=()=>$('#importIn').click();
-  S('#wipe').onclick=()=>confirmBox('Tout effacer ?','Votre entreprise, vos clients et tous vos documents seront supprimés de cet appareil. Pensez à télécharger une sauvegarde avant.','Tout effacer',()=>{try{localStorage.removeItem(KEY);localStorage.removeItem('tampon.profil.v2');localStorage.removeItem('tampon.donnees.v1')}catch(e){}DB=blank();if(cloudUser())cloudSignOut(true);location.hash='accueil';toast('Tout est effacé de cet appareil')},true);
+  S('#wipe').onclick=()=>confirmBox('Tout effacer ?','Votre entreprise, vos clients et tous vos documents seront supprimés de cet appareil. Pensez à télécharger une sauvegarde avant.','Tout effacer',()=>{try{localStorage.removeItem(KEY);localStorage.removeItem('tampon.profil.v2');localStorage.removeItem('tampon.donnees.v1')}catch(e){}DB=blank();fsClear();if(cloudUser())cloudSignOut(true);location.hash='accueil';toast('Tout est effacé de cet appareil')},true);
 }
 async function compressImage(file,max,q){
   const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
@@ -749,14 +757,14 @@ async function compressImage(file,max,q){
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);
 }
 $('#logoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{P().logo=await compressImage(f,400,.85);save();renderSet();toast('Logo ajouté')}catch(err){toast('Cette image n’a pas pu être lue')}});
-$('#importIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>25e6)throw 0;const o=cleanDB(JSON.parse(await f.text()));if(!o.profile||!o.profile.prenom)throw 0;confirmBox('Restaurer cette sauvegarde ?','Les données actuelles de cet appareil seront remplacées. Votre code de verrouillage actuel est conservé.','Restaurer',()=>{o.sec=DB.sec;DB=o;save();location.hash='journee';refresh();toast('Sauvegarde restaurée')})}catch(err){toast('Ce fichier n’est pas une sauvegarde Tampon')}});
+$('#importIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>200e6)throw 0;const o=cleanDB(JSON.parse(await f.text()));if(!o.profile||!o.profile.prenom)throw 0;confirmBox('Restaurer cette sauvegarde ?','Les données actuelles de cet appareil seront remplacées. Votre code de verrouillage actuel est conservé.','Restaurer',()=>{o.sec=DB.sec;const m=DB.meta||{};o.meta=Object.assign({},o.meta,{uid:m.uid||'',ver:m.ver||null,dirty:!!m.uid});DB=o;moveFiles();save();location.hash='journee';refresh();toast('Sauvegarde restaurée')})}catch(err){toast('Ce fichier n’est pas une sauvegarde Tampon')}});
 
 /* =====================================================================
    Création et édition des factures, devis et avoirs
    ===================================================================== */
 function newDocData(type,clientId){
   const p=P();const d=iso(today());
-  return {id:uid(),type,num:null,created:Date.now(),clientId:clientId||null,date:d,ech:addDays(d,type==='devis'?30:(+p.delai||30)),nature:(p.metier==='commerce'||p.metier==='resto')?'LB':'PS',livraison:'',lignes:[],notes:'',relances:[]};
+  return {id:uid(),type,num:null,created:Date.now(),clientId:clientId||null,date:d,ech:addDays(d,type==='devis'?30:(p.delai===''||p.delai==null?30:+p.delai)),nature:(p.metier==='commerce'||p.metier==='resto')?'LB':'PS',livraison:'',lignes:[],notes:'',relances:[]};
 }
 function newDoc(type,clientId){const d=newDocData(type,clientId);d.lignes=[{d:'',q:1,u:'',pu:0,tva:20}];DB.docs.unshift(d);save();openEditor(d.id,true)}
 
@@ -965,7 +973,8 @@ function askPaid(id){
   });
 }
 function acceptDevis(id){
-  const d=docBy(id);d.accepte=iso(today());const f=newDocData('facture',d.clientId);f.lignes=clone(d.lignes);f.notes=d.notes;f.devis=d.id;f.nature=d.lignes.length?'PS':'PS';
+  const d=docBy(id);if(!d)return;if(d.facture&&docBy(d.facture))return openDoc(d.facture);// jamais deux factures pour un devis
+  d.accepte=iso(today());const f=newDocData('facture',d.clientId);f.lignes=clone(d.lignes);f.notes=d.notes;f.devis=d.id;f.nature=d.lignes.length?'PS':'PS';
   DB.docs.unshift(f);d.facture=f.id;log(`Devis ${d.num} accepté : facture préparée`);save();openEditor(f.id);toast('Facture préparée à partir du devis');
 }
 function makeAvoir(id){
@@ -1050,6 +1059,45 @@ async function scanFile(file,onStep){
 }
 
 /* =====================================================================
+   Photos et PDF des factures reçues : gardés dans IndexedDB (beaucoup plus
+   de place que la mémoire principale) et, avec un compte, dans un espace
+   privé en ligne. Le document ne garde qu'une référence { k, up }.
+   ===================================================================== */
+let fsDb=null;
+function fsOpen(){return fsDb||(fsDb=new Promise((ok,ko)=>{const r=indexedDB.open('tampon-fichiers',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}).catch(e=>{fsDb=null;throw e}))}
+async function fsDo(mode,fn){const db=await fsOpen();return new Promise((ok,ko)=>{const t=db.transaction('f',mode);const r=fn(t.objectStore('f'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)})}
+const fsPut=(k,v)=>fsDo('readwrite',o=>o.put(v,k)),fsGet=k=>fsDo('readonly',o=>o.get(k)),fsDel=k=>fsDo('readwrite',o=>o.delete(k));
+function fsClear(){fsDo('readwrite',o=>o.clear()).catch(()=>{})}
+/* Sort les fichiers encore rangés dans la mémoire principale (anciennes données, sauvegardes, nouvel ajout) */
+let moving=null;
+function moveFiles(){return moving||(moving=(async()=>{await null;let n=0,ko=false;
+  for(const d of DB.docs.slice()){const f=d.type==='recue'&&safeFile(d.file);if(!f)continue;const k=uid();
+    try{await fsPut(k,f.data)}catch(e){ko=true;break}// pas d'IndexedDB (navigation privée) : le fichier reste où il est
+    if(docBy(d.id)===d&&d.file&&d.file.data===f.data){d.file={name:f.name,type:f.type==='application/pdf'?f.type:'image/jpeg',k,up:false};n++}else fsDel(k).catch(()=>{})}
+  if(n)save();moving=null;fileSync();// les données ont pu être remplacées par celles du compte pendant ce temps
+  if(!ko&&DB.docs.some(d=>d.type==='recue'&&safeFile(d.file)))return moveFiles()})())}
+const BUCKET='tampon-justificatifs';
+async function fileData(d){
+  if(!d.file)return null;if(d.file.data)return d.file.data;const k=d.file.k;
+  try{const v=await fsGet(k);if(v)return v}catch(e){}
+  if(!d.file.up||!sb||!cUser)return null;
+  try{const {data,error}=await sb.storage.from(BUCKET).download(cUser.id+'/'+k);if(error||!data)return null;
+    const v=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(new Blob([data],{type:d.file.type}))});
+    if(!safeFile({name:'',data:v}))return null;fsPut(k,v).catch(()=>{});return v}catch(e){return null}
+}
+function dataBlob(v){const [h,b]=v.split(',');const bin=atob(b);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5,h.indexOf(';'))})}
+let sending=false;
+async function fileSync(){
+  if(!sb||!cUser||!cReady||sending)return;sending=true;const who=cUser.id;let n=0;
+  try{for(const d of DB.docs.slice()){const f=d.file;if(!f||!f.k||f.up)continue;const v=await fsGet(f.k).catch(()=>null);if(!v)continue;
+    const {error}=await sb.storage.from(BUCKET).upload(who+'/'+f.k,dataBlob(v),{upsert:true,contentType:f.type});
+    if(error||!cUser||cUser.id!==who)break;const a=docBy(d.id);if(a&&a.file&&a.file.k===f.k){a.file.up=true;n++}}
+  }catch(e){}
+  sending=false;if(n)save();
+}
+function fileDrop(f){fsDel(f.k).catch(()=>{});if(f.up&&sb&&cUser)sb.storage.from(BUCKET).remove([cUser.id+'/'+f.k]).catch(()=>{})}
+
+/* =====================================================================
    Factures reçues (photo ou PDF)
    ===================================================================== */
 let pendingFile=null;
@@ -1073,19 +1121,20 @@ function recueDialog(id){
       const four=box.querySelector('#rFour').value.trim(),ttc=parseFloat(box.querySelector('#rTtc').value);
       const er=box.querySelector('#rErr');if(!four||!(ttc>0)){er.textContent='Indiquez le fournisseur et le montant.';er.hidden=false;return}
       const o=d||{id:uid(),type:'recue',created:Date.now()};Object.assign(o,{fournisseur:four,date:box.querySelector('#rDate').value||iso(today()),ttc:r2(ttc),tvaAmt:r2(parseFloat(box.querySelector('#rTva').value)||0),cat:box.querySelector('#rCat').value,paye:box.querySelector('#rPaye').checked});
-      if(pendingFile)o.file=pendingFile;if(!d){DB.docs.unshift(o);log(`Facture reçue de ${four} ajoutée (${eur0(ttc)})`)}
+      const old=o.file;if(pendingFile)o.file=pendingFile;if(!d){DB.docs.unshift(o);log(`Facture reçue de ${four} ajoutée (${eur0(ttc)})`)}
       if(!save()&&pendingFile){delete o.file;save();toast('Fichier trop lourd pour l’appareil : la facture est enregistrée sans le fichier')}
+      else if(pendingFile){if(old&&old.k)fileDrop(old);moveFiles()}
       closeDialog();refresh();if(V&&V.mode==='recue')openRecue(o.id);else toast('Facture reçue enregistrée');
     };
-    const del=box.querySelector('#rDel');if(del)del.onclick=()=>{DB.docs=DB.docs.filter(x=>x.id!==d.id);save();closeDialog();if(V)closeViewer();refresh();toast('Supprimée')};
+    const del=box.querySelector('#rDel');if(del)del.onclick=()=>{if(d.file&&d.file.k)fileDrop(d.file);DB.docs=DB.docs.filter(x=>x.id!==d.id);save();closeDialog();if(V)closeViewer();refresh();toast('Supprimée')};
   });
 }
 $('#fileIn').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
     if(f.type.startsWith('image/'))pendingFile={name:f.name,type:'image/jpeg',data:await compressImage(f,1400,.7)};
-    else if(f.size<1.5e6)pendingFile={name:f.name,type:f.type,data:await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})};
-    else{toast('PDF trop lourd (1,5 Mo maximum) : prenez plutôt une photo');return}
+    else if(f.size<4e6)pendingFile={name:f.name,type:f.type,data:await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})};
+    else{toast('PDF trop lourd (4 Mo maximum) : prenez plutôt une photo');return}
     const n=$('#rFileName');if(n)n.textContent=f.name;
   }catch(err){toast('Ce fichier n’a pas pu être lu');return}
   if(f.type.startsWith('image/')&&$('#rScan'))runScan(f);
@@ -1108,12 +1157,13 @@ async function runScan(f){
   finally{scanBusy=false}
 }
 
-function openRecue(id){
-  const d=docBy(id);V={mode:'recue',id,lastFocus:(V&&V.lastFocus)||document.activeElement};const f=safeFile(d.file);
+async function openRecue(id){
+  const d=docBy(id);if(!d)return;V={mode:'recue',id,lastFocus:(V&&V.lastFocus)||document.activeElement};let f=safeFile(d.file);const tok=V;
+  if(!f&&d.file&&d.file.k){const data=await fileData(d);if(V!==tok)return;f=data?{name:d.file.name,type:d.file.type,data}:null}
   openViewer(`Facture reçue · ${d.fournisseur}`,`<button class="btn sm" type="button" id="rcEdit">Modifier</button>${f?'<button class="btn sm" type="button" id="rcDl">Télécharger le fichier</button>':''}`,
     `<article class="paper p-recu"><div class="p-band"></div><header class="p-head"><div><div class="p-co">${esc(d.fournisseur)}</div><div class="p-small">${esc(d.cat||'')}</div></div><div class="p-title"><div class="p-type" style="font-size:24px">Facture reçue</div><dl class="p-cart"><dt>Date</dt><dd>${esc(fdate(d.date))}</dd><dt>Statut</dt><dd><span class="p-status ${d.paye?'ok':'warn'}">${d.paye?'Payée':'À payer'}</span></dd></dl></div></header>
     <div class="p-bottom" style="border-top:0"><div class="p-pay"></div><div class="p-tot">${d.tvaAmt?`<div class="tr"><span>Dont TVA</span><span>${eur(d.tvaAmt)}</span></div>`:''}<div class="p-grand"><span>Montant TTC</span><span>${eur(d.ttc)}</span></div></div></div>
-    ${f?(f.type.startsWith('image/')?`<img src="${esc(f.data)}" alt="Photo de la facture">`:`<p class="p-note">Fichier PDF joint : ${esc(f.name)}</p>`):'<p class="p-note">Aucun fichier joint.</p>'}</article>`);
+    ${f?(f.type.startsWith('image/')?`<img src="${esc(f.data)}" alt="Photo de la facture">`:`<p class="p-note">Fichier PDF joint : ${esc(f.name)}</p>`):`<p class="p-note">${d.file?'Le fichier joint n’est pas sur cet appareil : ouvrez cette facture avec Internet.':'Aucun fichier joint.'}</p>`}</article>`);
   $('#rcEdit').onclick=()=>recueDialog(id);
   if($('#rcDl'))$('#rcDl').onclick=()=>{const b64=f.data.split(',')[1];const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);download((f.name||'facture').replace(/[^\w.\- ]/g,'_'),new Blob([u],{type:f.type}))};
 }
@@ -1121,18 +1171,45 @@ function openRecue(id){
 /* =====================================================================
    Exports pour le comptable
    ===================================================================== */
-const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
+const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+@\t]/.test(v)||/^-(?![\d])/.test(v))v="'"+v;/* un nom commençant par = ne doit pas devenir une formule Excel */return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
 const n2=n=>String(r2(n).toFixed(2)).replace('.',',');
+/* Archive .zip sans compression (les PDF le sont déjà) */
+function zipBlob(files){
+  const T=zipBlob.t||(zipBlob.t=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0}));
+  const crc=u=>{let c=~0;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);return ~c>>>0};
+  const now=new Date();const dt=(now.getFullYear()-1980)<<25|(now.getMonth()+1)<<21|now.getDate()<<16|now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1;
+  const parts=[],cen=[];let off=0;
+  const head=(sig,f,extra)=>{const nm=f.nm;const b=new DataView(new ArrayBuffer(extra?46:30));let p=0;const w2=v=>{b.setUint16(p,v,true);p+=2},w4=v=>{b.setUint32(p,v>>>0,true);p+=4};
+    w4(sig);if(extra)w2(20);w2(20);w2(0x800);w2(0);w4(dt);w4(f.crc);w4(f.u.length);w4(f.u.length);w2(nm.length);w2(0);if(extra){w2(0);w2(0);w2(0);w4(0);w4(f.off)}return new Uint8Array(b.buffer)};
+  files.forEach(f=>{f.nm=new TextEncoder().encode(f.name);f.crc=crc(f.u);f.off=off;const h=head(0x04034b50,f);parts.push(h,f.nm,f.u);off+=h.length+f.nm.length+f.u.length;cen.push(head(0x02014b50,f,1),f.nm)});
+  const cl=cen.reduce((a,x)=>a+x.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+let exporting=false;
+async function exportPA(yy,btn){
+  if(!can('facturx')){closeDialog();return confirmBox('Facture électronique Factur-X','Le format Factur-X est inclus dans les formules Essentiel et Complet.','Voir les formules',goPlans)}
+  if(exporting)return;const L=DB.docs.filter(d=>(d.type==='facture'||d.type==='avoir')&&d.num&&d.date.startsWith(yy)).sort((a,b)=>a.num.localeCompare(b.num));
+  if(!L.length)return toast('Aucune facture finalisée en '+yy);
+  if(!window.PDFLib)return toast('Factur-X n’a pas pu se charger : vérifiez votre connexion');
+  exporting=true;const lab=btn.querySelector('b'),t0=lab.textContent;const files=[];
+  try{for(let i=0;i<L.length;i++){lab.textContent=`Préparation ${i+1} sur ${L.length}…`;const cap={fx:true};CAPTURE=cap;try{await makePDF(L[i].id,true)}finally{CAPTURE=null}
+      if(!cap.file||cap.ko)throw 0;files.push({name:cap.file.name,u:new Uint8Array(await cap.file.arrayBuffer())})}
+    download(`factures-electroniques-${yy}.zip`,zipBlob(files));log(`${files.length} facture${files.length>1?'s':''} électronique${files.length>1?'s':''} exportée${files.length>1?'s':''}`);toast('Dossier téléchargé')
+  }catch(e){toast('L’export n’a pas pu se terminer. Réessayez.')}
+  lab.textContent=t0;exporting=false;
+}
 $('#exportBtn').addEventListener('click',()=>{
   const y=today().getFullYear();
   dialog(`<h2 id="dlgTitle">Exporter pour le comptable</h2><div class="fld"><label for="xY">Année</label><select class="in" id="xY">${[y,y-1].map(a=>`<option>${a}</option>`).join('')}</select></div>
   <div class="list">
     <button class="drow" type="button" data-x="recettes"><span class="tx"><b>Livre des recettes</b><span>Obligatoire pour les micro-entrepreneurs : tous vos encaissements, dans l’ordre</span></span><span class="arr">›</span></button>
     <button class="drow" type="button" data-x="achats"><span class="tx"><b>Registre des achats</b><span>Vos factures reçues</span></span><span class="arr">›</span></button>
+    <button class="drow" type="button" data-x="pa"><span class="tx"><b>Factures électroniques (Factur-X)</b><span>Toutes les factures de l’année dans un dossier .zip, à déposer sur votre plateforme agréée ou à donner au comptable</span></span><span class="arr">›</span></button>
     <button class="drow" type="button" data-x="factures"><span class="tx"><b>Liste des factures et avoirs</b><span>Numéros, clients, montants HT, TVA et TTC</span></span><span class="arr">›</span></button>
-  </div><p class="fine" style="margin:0">Fichiers CSV, à ouvrir dans Excel ou à envoyer à votre comptable.</p><div class="row-btns"><button class="btn" type="button" data-dlg-close>Fermer</button></div>`,box=>{
+  </div><p class="fine" style="margin:0">Les listes sont des fichiers CSV, à ouvrir dans Excel. Vérifiez auprès de votre plateforme agréée qu’elle accepte le dépôt de fichiers Factur-X.</p><div class="row-btns"><button class="btn" type="button" data-dlg-close>Fermer</button></div>`,box=>{
     box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{
       const yy=box.querySelector('#xY').value;const k=b.dataset.x;
+      if(k==='pa')return exportPA(yy,b);
       if(k==='recettes'){const rows=[['Date d’encaissement','N° de facture','Client','Nature','Montant HT','Montant TTC','Mode de règlement']];
         DB.docs.filter(d=>d.type==='facture'&&d.paid&&d.paid.date.startsWith(yy)).sort((a,b)=>a.paid.date.localeCompare(b.paid.date)).forEach(d=>{const T=totals(d);rows.push([fshort(d.paid.date),d.num,docClient(d).nom,nomDe(NATURES,d.nature),n2(T.ht),n2(T.ttc),d.paid.mode])});
         DB.docs.filter(d=>d.type==='avoir'&&d.rembourse&&d.date.startsWith(yy)).forEach(d=>{const T=totals(d);rows.push([fshort(d.date),d.num,docClient(d).nom,'Avoir (remboursement)',n2(-T.ht),n2(-T.ttc),''])});
@@ -1291,7 +1368,7 @@ async function makePDF(id,fx){
     const xmp=`<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>3</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${x(TYPES[d.type]+' '+d.num)}</rdf:li></rdf:Alt></dc:title></rdf:Description><rdf:Description rdf:about="" xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"><fx:DocumentType>INVOICE</fx:DocumentType><fx:DocumentFileName>factur-x.xml</fx:DocumentFileName><fx:Version>1.0</fx:Version><fx:ConformanceLevel>EN 16931</fx:ConformanceLevel></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
     const st=doc.context.stream(xmp,{Type:'Metadata',Subtype:'XML'});doc.catalog.set(PDFName.of('Metadata'),doc.context.register(st));
     const bytes=await doc.save();download(name,new Blob([bytes],{type:'application/pdf'}));if(!CAPTURE)toast('Facture Factur-X téléchargée');
-  }catch(err){download(name,pdf.output('blob'),'application/pdf');toast('Factur-X indisponible : PDF simple téléchargé')}
+  }catch(err){if(CAPTURE)CAPTURE.ko=true;download(name,pdf.output('blob'),'application/pdf');toast('Factur-X indisponible : PDF simple téléchargé')}
 }
 
 /* =====================================================================
@@ -1349,11 +1426,12 @@ function lockNow(){
     if(ok){locked=false;fails=0;L.hidden=true;L.innerHTML='';document.body.style.overflow='';return}
     fails++;if(fails>=5){waitUntil=Date.now()+30000*(fails-4)}er.textContent=fails>=5?'Code incorrect. Patientez 30 secondes avant de réessayer.':'Code incorrect.';er.hidden=false;$('#lockIn').value='';$('#lockIn').focus()};
   $('#lockForgot').onclick=()=>{const b=$('#lockForm');b.innerHTML=`<h1 style="font-size:24px">Code oublié</h1><p>Pour des raisons de sécurité, le code ne peut pas être récupéré. Vous pouvez effacer les données de cet appareil, puis restaurer votre dernière sauvegarde.</p><button class="btn danger" type="button" id="lockWipe" style="width:100%">Effacer les données de cet appareil</button><button class="link" type="button" id="lockBack">Revenir</button>`;
-    $('#lockBack').onclick=lockNow;$('#lockWipe').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}DB=blank();locked=false;$('#lock').hidden=true;document.body.style.overflow='';location.hash='accueil';show('accueil');toast('Données effacées')}};
+    $('#lockBack').onclick=lockNow;$('#lockWipe').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}DB=blank();fsClear();if(cloudUser())cloudSignOut(true);locked=false;$('#lock').hidden=true;document.body.style.overflow='';location.hash='accueil';show('accueil');toast('Données effacées')}};
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(DB.sec&&!locked&&hiddenAt&&Date.now()-hiddenAt>5*60000)lockNow()});
 
 load();
+moveFiles();
 show(location.hash.slice(1)||(P()?'journee':'accueil'));
 if(DB.sec)lockNow();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}
@@ -1367,10 +1445,14 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 var SB_URL='https://cxdcmaguipvztmctxkkh.supabase.co';
 var SB_KEY='sb_publishable_hRiEUv_4zV-tsojFGQTfMw_yaF0acgF';
 var RETOUR=location.origin+location.pathname;
-var sb=null,cUser=null,cVersion=null,cTimer=null,cBusy=false,cPending=false,cLastSync=null,cErr='',cApplying=false;
+var sb=null,cUser=null,cVersion=null,cTimer=null,cBusy=false,cPending=false,cLastSync=null,cErr='',cApplying=false,cReady=false,cHold=false,cLogging=false;
 function cloudAvailable(){return !!(window.supabase&&window.supabase.createClient)&&location.protocol==='https:'||!!window.__TAMPON_TEST_SB}
 function cloudUser(){return cUser}
-function downloadBackup(){download(`tampon-sauvegarde-${iso(today())}.json`,JSON.stringify(Object.assign({},DB,{sec:null})),'application/json');DB.meta=DB.meta||{};DB.meta.lastBackup=iso(today());log('Sauvegarde téléchargée')}
+async function downloadBackup(){
+  // la sauvegarde contient aussi les photos et PDF
+  let manque=0;const docs=[];for(const d of DB.docs){if(d.file&&d.file.k){const data=await fileData(d);if(data)docs.push(Object.assign({},d,{file:{name:d.file.name,type:d.file.type,data}}));else{manque++;docs.push(d)}}else docs.push(d)}
+  if(manque)toast(`${manque} justificatif${manque>1?'s':''} absent${manque>1?'s':''} de la sauvegarde : reconnectez-vous à Internet et recommencez`);
+  download(`tampon-sauvegarde-${iso(today())}.json`,JSON.stringify(Object.assign({},DB,{docs,sec:null})),'application/json');DB.meta=DB.meta||{};DB.meta.lastBackup=iso(today());log('Sauvegarde téléchargée')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))authDialog('login')});
 
 function cloudInit(){
@@ -1379,52 +1461,55 @@ function cloudInit(){
   sb=factory.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='PASSWORD_RECOVERY'){setTimeout(newPasswordDialog,100);return}
-    if(ev==='SIGNED_OUT'){cUser=null;cVersion=null;renderAfterCloud();return}
+    if(ev==='SIGNED_OUT'){cUser=null;cVersion=null;cReady=cHold=false;renderAfterCloud();return}
     if(session&&session.user&&(!cUser||cUser.id!==session.user.id)){cUser=session.user;setTimeout(()=>afterLogin(),0)}
   });
   sb.auth.getSession().then(({data})=>{if(data&&data.session&&!cUser){cUser=data.session.user;afterLogin()}});
   // nettoie l'adresse après un lien reçu par email
   if(/[?&]code=/.test(location.search))setTimeout(()=>history.replaceState(null,'',location.pathname+location.hash),1500);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cUser)pullIfNewer()});
-  window.addEventListener('online',()=>{if(cUser&&cPending)cloudQueue()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cUser&&cReady&&DB.meta&&DB.meta.dirty){clearTimeout(cTimer);pushNow()}}else if(cUser)pullIfNewer()});
+  window.addEventListener('online',()=>{if(cUser)cReady?(DB.meta&&DB.meta.dirty&&cloudQueue()):afterLogin()});
 }
 function renderAfterCloud(){try{if(current==='reglages')renderSet();else refresh();show(current)}catch(e){}}
 
-/* Après connexion : récupère l'espace en ligne ou y envoie celui de l'appareil */
+/* Après connexion : récupère l'espace en ligne ou y envoie celui de l'appareil.
+   Tant que cReady est faux, rien n'est envoyé : on ne remplace jamais des données en ligne qu'on n'a pas lues. */
+function setVer(v){cVersion=v;DB.meta=DB.meta||{};DB.meta.ver=v;saveLocal()}
 async function afterLogin(){
+  if(cLogging||cHold||!cUser)return;cLogging=true;
   try{
     const {data:row,error}=await sb.from('tampon_espaces').select('data,version').eq('user_id',cUser.id).maybeSingle();
     if(error)throw error;
+    const m=DB.meta||(DB.meta={});const mine=m.uid===cUser.id;
     const localHas=!!(DB.profile&&(DB.docs.length||DB.clients.length));
-    const localOther=DB.meta&&DB.meta.uid&&DB.meta.uid!==cUser.id;
+    if(m.uid&&!mine){DB=blank();saveLocal()}
     if(row){
-      cVersion=row.version;
       const remote=cleanDB(row.data||{});
-      if(localHas&&!localOther&&!(DB.meta&&DB.meta.uid)&&remote.profile){
-        // données créées sans compte sur cet appareil + données en ligne : on demande
-        return chooseSide(remote);
-      }
-      applyRemote(remote);
+      if(localHas&&!m.uid&&remote.profile){cHold=true;return chooseSide(remote,row.version)}// données sans compte + données en ligne : on demande
+      if(mine&&m.dirty&&DB.profile){
+        cReady=true;
+        if(row.version===m.ver){cVersion=row.version;await pushNow()}// modifié ici, pas ailleurs : on envoie
+        else{cVersion=-1;conflict()}
+      }else{applyRemote(remote,row.version);cReady=true}
     }else{
-      cVersion=null;
-      if(localOther){DB=blank()}
-      DB.meta=DB.meta||{};DB.meta.uid=cUser.id;
+      cVersion=null;DB.meta=DB.meta||{};DB.meta.uid=cUser.id;cReady=true;
       if(DB.profile)await pushNow();
     }
     await refreshPlan();
-    cErr='';renderAfterCloud();
+    cErr='';moveFiles();renderAfterCloud();
     if(!DB.profile&&location.hash!=='#bienvenue')location.hash='bienvenue';
   }catch(e){cErr='Connexion au serveur impossible pour l’instant. Vos données restent sur cet appareil.';renderAfterCloud()}
+  finally{cLogging=false}
 }
-function applyRemote(remote){const sec=DB.sec;cApplying=true;DB=remote;DB.sec=sec;DB.meta=DB.meta||{};DB.meta.uid=cUser.id;save();cApplying=false}
-function chooseSide(remote){
+function applyRemote(remote,ver){const sec=DB.sec;cApplying=true;DB=remote;DB.sec=sec;DB.meta=DB.meta||{};DB.meta.uid=cUser.id;DB.meta.dirty=false;save();cApplying=false;setVer(ver)}
+function chooseSide(remote,ver){
   const nR=remote.docs.length,nL=DB.docs.length;
   dialog(`<h2 id="dlgTitle">Quelles données garder ?</h2><p>Votre compte contient déjà un espace (${nR} document${nR>1?'s':''}), et cet appareil aussi (${nL} document${nL>1?'s':''}).</p>
     <div class="row-btns"><button class="btn primary" type="button" id="csRemote">Garder celles du compte</button><button class="btn" type="button" id="csLocal">Garder celles de cet appareil</button></div>
     <p class="fine" style="margin:0">L’autre version sera remplacée. Par précaution, téléchargez d’abord une sauvegarde.</p><button class="link" type="button" id="csBk" style="align-self:flex-start">Télécharger une sauvegarde de cet appareil</button>`,box=>{
     box.querySelector('#csBk').onclick=()=>downloadBackup();
-    box.querySelector('#csRemote').onclick=async()=>{closeDialog();applyRemote(remote);await refreshPlan();renderAfterCloud();toast('Données du compte chargées')};
-    box.querySelector('#csLocal').onclick=async()=>{closeDialog();DB.meta=DB.meta||{};DB.meta.uid=cUser.id;await pushNow(true);await refreshPlan();renderAfterCloud();toast('Données de cet appareil envoyées dans votre compte')};
+    box.querySelector('#csRemote').onclick=async()=>{closeDialog();cHold=false;applyRemote(remote,ver);cReady=true;await refreshPlan();renderAfterCloud();toast('Données du compte chargées')};
+    box.querySelector('#csLocal').onclick=async()=>{closeDialog();DB.meta=DB.meta||{};DB.meta.uid=cUser.id;cHold=false;cReady=true;await pushNow(true);moveFiles();await refreshPlan();renderAfterCloud();toast('Données de cet appareil envoyées dans votre compte')};
   });
 }
 
@@ -1438,16 +1523,18 @@ async function refreshPlan(){
 }
 
 /* Synchronisation : envoi groupé 1,5 seconde après une modification */
-function cloudQueue(){if(!sb||!cUser||cApplying)return;cPending=true;clearTimeout(cTimer);cTimer=setTimeout(()=>pushNow(),1500)}
+function cloudQueue(){if(!sb||!cUser||cApplying||cHold)return;cPending=true;clearTimeout(cTimer);cTimer=setTimeout(()=>pushNow(),1500)}
 async function pushNow(force){
-  if(!sb||!cUser||!DB.profile)return;
+  if(!sb||!cUser||!DB.profile||cHold)return;
+  if(!cReady)return afterLogin();
   if(cBusy){cPending=true;return}
   cBusy=true;cPending=false;
-  const data=Object.assign({},DB,{sec:null});
+  const data=clone(Object.assign({},DB,{sec:null,meta:Object.assign({},DB.meta,{dirty:false,ver:null})}));
   try{
+    if(force){const {data:r,error}=await sb.from('tampon_espaces').select('version').eq('user_id',cUser.id).maybeSingle();if(error)throw error;cVersion=r?r.version:null}
     if(cVersion==null){
-      const {data:r,error}=await sb.from('tampon_espaces').upsert({user_id:cUser.id,data,version:1,updated_at:new Date().toISOString()}).select('version').single();
-      if(error)throw error;cVersion=r.version;
+      const {data:r,error}=await sb.from('tampon_espaces').insert({user_id:cUser.id,data,version:1,updated_at:new Date().toISOString()}).select('version').single();
+      if(error){if(error.code==='23505'){cBusy=false;cVersion=-1;return conflict()}throw error}cVersion=r.version;
     }else{
       let q=sb.from('tampon_espaces').update({data,version:cVersion+1,updated_at:new Date().toISOString()}).eq('user_id',cUser.id);
       if(!force)q=q.eq('version',cVersion);
@@ -1456,21 +1543,24 @@ async function pushNow(force){
       if(!r||!r.length){cBusy=false;return conflict()}
       cVersion=r[0].version;
     }
+    if(!cPending)DB.meta.dirty=false;setVer(cVersion);
     cLastSync=new Date();cErr='';
   }catch(e){cErr=navigator.onLine?'Synchronisation impossible pour l’instant : nouvel essai automatique.':'Hors ligne : vos changements seront envoyés au retour du réseau.';cPending=true;setTimeout(()=>{if(cPending)cloudQueue()},30000)}
   cBusy=false;if(current==='reglages')renderAccount();
   if(cPending)cloudQueue();
 }
 async function pullIfNewer(){
-  if(!sb||!cUser||cBusy||cPending)return;
+  if(!sb||!cUser||cBusy||cPending||cHold)return;
+  if(!cReady||(DB.meta&&DB.meta.dirty))return cReady?cloudQueue():afterLogin();
   const {data:row}=await sb.from('tampon_espaces').select('data,version').eq('user_id',cUser.id).maybeSingle();
-  if(row&&cVersion!=null&&row.version>cVersion){cVersion=row.version;applyRemote(cleanDB(row.data||{}));await refreshPlan();renderAfterCloud();toast('Données mises à jour depuis votre autre appareil')}
+  if(cPending||(DB.meta&&DB.meta.dirty))return;
+  if(row&&cVersion!=null&&row.version!==cVersion){applyRemote(cleanDB(row.data||{}),row.version);await refreshPlan();renderAfterCloud();toast('Données mises à jour depuis votre autre appareil')}
   else{await refreshPlan();if(current==='journee')renderDay()}
 }
 function conflict(){
   dialog(`<h2 id="dlgTitle">Modifié sur un autre appareil</h2><p>Votre espace a été modifié ailleurs pendant que vous travailliez ici. Quelle version garder ?</p>
     <div class="row-btns"><button class="btn primary" type="button" id="cfRemote">Reprendre la version en ligne</button><button class="btn" type="button" id="cfLocal">Garder celle de cet appareil</button></div>`,box=>{
-    box.querySelector('#cfRemote').onclick=async()=>{closeDialog();const {data:row}=await sb.from('tampon_espaces').select('data,version').eq('user_id',cUser.id).maybeSingle();if(row){cVersion=row.version;applyRemote(cleanDB(row.data||{}));renderAfterCloud()}};
+    box.querySelector('#cfRemote').onclick=async()=>{closeDialog();const {data:row}=await sb.from('tampon_espaces').select('data,version').eq('user_id',cUser.id).maybeSingle();if(row){applyRemote(cleanDB(row.data||{}),row.version);renderAfterCloud()}else toast('Serveur injoignable : réessayez dans un instant')};
     box.querySelector('#cfLocal').onclick=()=>{closeDialog();pushNow(true)};
   });
 }
@@ -1513,8 +1603,8 @@ function newPasswordDialog(){
 }
 async function cloudSignOut(silent){
   if(!sb)return;try{await sb.auth.signOut()}catch(e){}
-  cUser=null;cVersion=null;
-  if(!silent){const sec=DB.sec;DB=blank();DB.sec=sec;save();location.hash='accueil';toast('Déconnecté. Vos données restent dans votre compte.')}
+  cUser=null;cVersion=null;cReady=cHold=false;
+  if(!silent){const sec=DB.sec;DB=blank();DB.sec=sec;save();fsClear();location.hash='accueil';toast('Déconnecté. Vos données restent dans votre compte.')}
 }
 function renderAccount(){
   const el=$('#accountPanel');if(!el)return;
@@ -1522,14 +1612,14 @@ function renderAccount(){
   if(!cUser){el.innerHTML=`<p>Sans compte, vos données ne sont que sur cet appareil. Avec un compte gratuit, elles sont gardées en ligne, en Europe, et vous les retrouvez partout.</p><div class="row-btns"><button class="btn sm primary" type="button" id="acNew">Créer un compte</button><button class="btn sm" type="button" data-login>Se connecter</button></div>`;
     el.querySelector('#acNew').onclick=()=>authDialog('signup');return}
   const when=cLastSync?`Synchronisé à ${String(cLastSync.getHours()).padStart(2,'0')}:${String(cLastSync.getMinutes()).padStart(2,'0')}`:'Données synchronisées';
-  el.innerHTML=`<p><b>${esc(cUser.email||'')}</b><br><span class="fine" style="margin:0"><span class="syncdot ${cErr?'off':''}"></span>${esc(cErr||when)}</span></p>
+  el.innerHTML=`<p><b>${esc(cUser.email||'')}</b><br><span class="fine" style="margin:0"><span class="syncdot ${cErr||cHold?'off':''}"></span>${esc(cHold?'En attente : touchez « Synchroniser maintenant » pour choisir quelles données garder.':cErr||when)}</span></p>
     <div class="row-btns"><button class="btn sm" type="button" id="acSync">Synchroniser maintenant</button><button class="btn sm" type="button" id="acOut">Se déconnecter</button><button class="btn sm danger" type="button" id="acDel">Supprimer mon compte</button></div>`;
-  el.querySelector('#acSync').onclick=()=>{pushNow().then(pullIfNewer)};
-  el.querySelector('#acOut').onclick=()=>confirmBox('Se déconnecter ?','Vos données restent dans votre compte et seront retirées de cet appareil.','Se déconnecter',async()=>{await pushNow();cloudSignOut(false)});
+  el.querySelector('#acSync').onclick=()=>{cHold=false;(cReady?pushNow().then(pullIfNewer):afterLogin()).then(fileSync)};
+  el.querySelector('#acOut').onclick=()=>confirmBox('Se déconnecter ?','Vos données restent dans votre compte et seront retirées de cet appareil.','Se déconnecter',async()=>{await fileSync();await pushNow();const reste=(DB.meta&&DB.meta.dirty)||DB.docs.some(d=>d.file&&!d.file.up);if(reste)return confirmBox('Tout n’est pas encore en ligne','Des changements n’ont pas pu être envoyés. Si vous vous déconnectez maintenant, ils seront perdus.','Me déconnecter quand même',()=>cloudSignOut(false),true);cloudSignOut(false)});
   el.querySelector('#acDel').onclick=()=>confirmBox('Supprimer votre compte ?','Votre compte, vos factures, devis, clients et justificatifs seront effacés définitivement, en ligne et sur cet appareil. Vous devez conserver vos factures 10 ans : téléchargez d’abord une sauvegarde.','Supprimer définitivement',async()=>{
     const {error}=await sb.functions.invoke('tampon-supprimer-compte',{body:{}});
     if(error){toast('Suppression impossible pour l’instant. Réessayez plus tard.');return}
-    try{await sb.auth.signOut()}catch(e){}cUser=null;cVersion=null;try{localStorage.removeItem(KEY)}catch(e){}DB=blank();location.hash='accueil';toast('Compte supprimé')},true);
+    try{await sb.auth.signOut()}catch(e){}cUser=null;cVersion=null;cReady=false;try{localStorage.removeItem(KEY)}catch(e){}DB=blank();fsClear();location.hash='accueil';toast('Compte supprimé')},true);
 }
 
 /* Formules payantes : Stripe si configuré, sinon activation de test */
