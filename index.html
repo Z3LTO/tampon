@@ -334,7 +334,7 @@ textarea.in{min-height:90px;resize:vertical}
 .p-cart{margin:0;background:var(--doc-soft);border-radius:8px;padding:9px 14px;display:grid;grid-template-columns:auto auto;gap:4px 24px;font-size:12.5px;min-width:230px}
 .p-cart dt{color:var(--doc-muted)}.p-cart dd{margin:0;text-align:right;font-weight:700}
 .p-parties{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 20px}
-@media (max-width:560px){.p-parties{grid-template-columns:1fr}.p-title{align-items:flex-start;margin-left:0}}
+@media (max-width:640px){.p-parties{grid-template-columns:1fr}.p-title{align-items:flex-start;margin-left:0}}
 .lbl-g{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--doc-accent);font-weight:700;margin-bottom:2px}
 .p-info{display:flex;flex-direction:column;gap:10px;min-width:0}
 .p-client{border:1px solid var(--doc-line);border-left:4px solid var(--doc-accent);border-radius:8px;padding:12px 16px;min-width:0}
@@ -358,6 +358,20 @@ textarea.in{min-height:90px;resize:vertical}
 .p-cond{margin-top:18px;font-size:11px;color:var(--doc-muted);display:flex;flex-direction:column;gap:3px}
 .p-sign{margin:20px 0 0 auto;max-width:360px;border:1px solid var(--doc-line);border-radius:8px;padding:12px 16px;min-height:118px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--doc-muted)}
 .p-sign .ln{margin-top:auto;border-bottom:1px dashed #C8C4BC}
+/* Téléphone : chaque ligne tient dans l'écran (désignation et total, puis « quantité × prix » dessous) */
+@media (max-width:640px){
+.p-pay:empty{display:none}.p-title,.p-cart{width:100%}.p-tot{flex:1 1 100%}
+.p-table{min-width:0;display:block}.p-table thead,.p-table tbody{display:block}
+.p-table tr{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"d d d t" "q p v v";padding:10px 12px;row-gap:3px}
+.p-table thead tr{background:var(--doc-accent);border-radius:6px;padding:9px 12px}
+.p-table tbody tr:nth-child(even){background:var(--doc-soft);border-radius:6px}
+.p-table th,.p-table td,.p-table tbody tr:nth-child(even) td{padding:0;background:none}
+.p-table .c-d{grid-area:d;min-width:0;overflow-wrap:anywhere;padding-right:14px}.p-table .c-t{grid-area:t}
+.p-table thead .c-q,.p-table thead .c-p,.p-table thead .c-v{display:none}
+.p-table td.c-q,.p-table td.c-p,.p-table td.c-v{font-size:12.5px;color:var(--doc-muted);text-align:left}
+.p-table td.c-q{grid-area:q}.p-table td.c-p{grid-area:p}.p-table td.c-v{grid-area:v}
+.p-table td.c-q::after{content:" ×\00a0"}.p-table td.c-v::before{content:"\00a0· TVA "}
+}
 .p-foot{margin-top:26px;padding-top:10px;border-top:1px solid var(--doc-line);font-size:10.5px;color:var(--doc-muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .p-recu img{max-height:520px;border-radius:8px;border:1px solid var(--doc-line);margin-top:16px}
 .p-status{display:inline-block;font-size:11px;font-weight:700;padding:1px 9px;border-radius:99px}
@@ -654,6 +668,6 @@ textarea.in{min-height:90px;resize:vertical}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/pdf-lib-1.17.1.min.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
