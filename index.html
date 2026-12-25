@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tampon</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cxdcmaguipvztmctxkkh.supabase.co wss://cxdcmaguipvztmctxkkh.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cxdcmaguipvztmctxkkh.supabase.co wss://cxdcmaguipvztmctxkkh.supabase.co https://data.geopf.fr; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Tampon, votre assistant au quotidien : factures, devis, relances, dates limites et facture électronique 2027, pour les indépendants et les TPE.">
 <link rel="manifest" href="manifest.webmanifest?v=3">
@@ -191,6 +191,10 @@ footer a{color:var(--muted)}
 .in{width:100%;min-height:48px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;outline:none;font-size:16px}
 .in:focus{border-color:var(--stamp);box-shadow:0 0 0 3px var(--stamp-soft)}
 .in.bad{border-color:var(--bad)}
+.sug{grid-column:1/-1;list-style:none;margin:0;padding:6px;border:1.5px solid var(--stamp);border-radius:14px;background:var(--card);display:flex;flex-direction:column;gap:2px;width:100%}
+.sug li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:8px 12px;border-radius:10px;cursor:pointer;font-size:15.5px;line-height:1.3}
+.sug li b{font-weight:600;min-width:0;overflow-wrap:anywhere}.sug li span{color:var(--muted);font-size:14px;text-align:right;flex:0 1 auto}
+.sug li:hover,.sug li[aria-selected="true"]{background:var(--stamp-soft)}
 textarea.in{min-height:90px;resize:vertical}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px;cursor:pointer}
@@ -496,6 +500,8 @@ textarea.in{min-height:90px;resize:vertical}
 <main id="v-mentions" hidden>
   <div class="wrap prose">
     <h1>Mentions légales</h1>
+    <h2>Sources des adresses</h2>
+    <p>Villes et codes postaux : Insee et La Poste. Rues : Base Adresse Nationale, diffusée par l’IGN. Données publiques sous Licence Ouverte.</p>
     <h2>Éditeur du site</h2>
     <p>Tampon est édité par bnIA. Contact : <a href="mailto:contact@bnia.fr">contact@bnia.fr</a>.</p>
     <p class="id-legal">Entreprise individuelle Benjamin Nascivet (micro-entreprise) · SIRET 884 938 721 00021 · 14 chemin des Réaux, 17440 Aytré · TVA non applicable, art. 293 B du CGI</p>
@@ -538,7 +544,7 @@ textarea.in{min-height:90px;resize:vertical}
       <li>ne jamais les vendre, ni les utiliser à ses propres fins ou pour de la publicité ;</li>
       <li>garantir la confidentialité : seul l’éditeur peut accéder à l’infrastructure, et uniquement pour la maintenance ou à votre demande ;</li>
       <li>assurer leur sécurité : connexion chiffrée, chaque compte limité à ses propres données, hébergement en Union européenne ;</li>
-      <li>faire appel uniquement aux sous-traitants suivants : Supabase (hébergement, Allemagne) et Anthropic (assistant, États-Unis, avec clauses contractuelles types). Tout nouveau sous-traitant vous sera annoncé par e-mail au moins 30 jours avant, et vous pourrez résilier si vous le refusez ;</li>
+      <li>faire appel uniquement aux sous-traitants suivants : Supabase (hébergement, Allemagne), Anthropic (assistant, États-Unis, avec clauses contractuelles types) et l’IGN (propositions d’adresses, service public, France). Tout nouveau sous-traitant vous sera annoncé par e-mail au moins 30 jours avant, et vous pourrez résilier si vous le refusez ;</li>
       <li>vous aider à répondre aux demandes de vos clients qui exercent leurs droits, notamment grâce à l’export et à la suppression depuis Réglages ;</li>
       <li>vous prévenir dans les 48 heures après avoir pris connaissance d’une violation de données qui les concerne ;</li>
       <li>effacer ces données quand vous supprimez votre compte, sans en garder de copie ;</li>
@@ -556,6 +562,7 @@ textarea.in{min-height:90px;resize:vertical}
     <h1>Politique de confidentialité</h1>
     <h2>Où sont vos données ?</h2>
     <p><b>Scanner de justificatifs</b> : la lecture des photos se fait entièrement sur votre appareil. La photo n’est envoyée à aucun service extérieur pour être lue.</p>
+    <p><b>Propositions d’adresses</b> : quand vous tapez une rue, le texte de l’adresse (et le code postal ou le département) est envoyé au service public d’adresses de l’IGN, sans le nom du client ni votre identité. Comme pour tout service en ligne, l’IGN reçoit aussi l’adresse IP de votre appareil. La liste des villes, elle, est incluse dans Tampon : rien n’est envoyé.</p>
     <p><b>Sans compte</b>, les informations que vous saisissez (entreprise, clients, factures, photos de justificatifs) restent uniquement dans le navigateur de votre appareil. Si vous videz les données du navigateur, elles sont effacées : faites des sauvegardes depuis Réglages.</p>
     <p><b>Avec un compte</b>, elles sont aussi enregistrées chez notre hébergeur de données, Supabase, sur des serveurs situés en Allemagne (Union européenne). Chaque compte n’a accès qu’à ses propres données. Elles servent uniquement à faire fonctionner Tampon : elles ne sont ni vendues, ni utilisées à des fins publicitaires. Elles sont conservées tant que votre compte existe, et effacées quand vous le supprimez.</p>
     <h2>Assistant</h2>
@@ -668,6 +675,6 @@ textarea.in{min-height:90px;resize:vertical}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/pdf-lib-1.17.1.min.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

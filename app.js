@@ -549,6 +549,90 @@ function closeDialog(){$('#dlg').hidden=true;$('#dlgBox').innerHTML='';if(dlgClo
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.closest('[data-dlg-close]'))closeDialog()});
 function confirmBox(title,text,okLabel,fn,danger){dialog(`<h2 id="dlgTitle">${esc(title)}</h2><p>${esc(text)}</p><div class="row-btns"><button class="btn ${danger?'danger':'primary'}" type="button" id="cfOk">${esc(okLabel)}</button><button class="btn" type="button" data-dlg-close>Annuler</button></div>`,box=>{box.querySelector('#cfOk').onclick=()=>{closeDialog();fn()}})}
 
+/* =====================================================================
+   Propositions d'adresses et de villes dès 3 caractères
+   Villes et codes postaux : liste officielle gardée avec Tampon (marche hors ligne).
+   Rues : Base Adresse Nationale (IGN, service public) ; seul le texte de l'adresse est envoyé.
+   ===================================================================== */
+const SUG={qAdr:['rue','qCp','qVille'],qCp:['cp','qCp','qVille'],qVille:['ville','qCp','qVille'],
+  cAdr:['rue','cCp','cVille'],cCp:['cp','cCp','cVille'],cVille:['ville','cCp','cVille'],cLiv:['libre'],
+  sAdr:['rue','sCp','sVille'],sCp:['cp','sCp','sVille'],sVille:['ville','sCp','sVille']};
+const norm=t=>String(t||'').toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\b(ste?)(?= )/g,m=>m==='st'?'saint':'sainte').trim();
+let VILLES=null,villesP=null;
+function loadVilles(){return villesP||(villesP=fetch('donnees/communes.txt?v=1').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>VILLES=t.split('\n').map(l=>{const i=l.indexOf('|');const nom=l.slice(0,i);return {nom,cps:l.slice(i+1).split(','),n:norm(nom)}})).catch(()=>{villesP=null;return []}))}
+/* rangées par population : à qualité égale, la plus grande ville vient d'abord */
+function findVilles(q,cp){
+  const k=norm(q);if(k.replace(/ /g,'').length<3||!VILLES)return [];const A=[],B=[],C=[];
+  for(const v of VILLES){const sans=v.n.replace(/^(la|le|les|l) /,'');
+    if(v.n===k||sans===k)A.push(v);else if(v.n.startsWith(k)||sans.startsWith(k))B.push(v);else if((' '+v.n).includes(' '+k))C.push(v)}
+  const L=[...A,...B,...C];const near=/^\d{2,5}$/.test(cp)?L.filter(v=>v.cps.some(c=>c.startsWith(cp))):[];
+  const out=[];for(const v of [...near,...L.filter(v=>!near.includes(v))]){if(out.length>=6)break;
+    if(v.cps.length>3)out.push({t:v.nom,s:v.cps.length+' codes postaux',ville:v.nom,cp:cp&&v.cps.includes(cp)?cp:''});else v.cps.forEach(c=>out.push({t:v.nom,s:c,ville:v.nom,cp:c}))}
+  return out.slice(0,6);
+}
+function findCp(q,ville){
+  const k=q.replace(/\D/g,'');if(k.length<3||!VILLES)return [];const w=norm(ville);const out=[];
+  for(const v of VILLES)for(const c of v.cps)if(c.startsWith(k))out.push({t:c+' '+v.nom,s:'',ville:v.nom,cp:c,m:w&&v.n===w?0:1});
+  return out.sort((a,b)=>a.m-b.m).slice(0,6);
+}
+let rueCtl=null;const rueMem=new Map();
+async function findRues(q,cp){
+  const k=q.trim();if(k.replace(/\s/g,'').length<3)return [];
+  const key=k+'|'+cp;if(rueMem.has(key))return rueMem.get(key);
+  if(rueCtl)rueCtl.abort();const ctl=rueCtl=new AbortController();
+  const ask=x=>fetch('https://data.geopf.fr/geocodage/search/?'+new URLSearchParams(Object.assign({q:k.slice(0,180),autocomplete:'1',limit:'6'},x)),{signal:ctl.signal,referrerPolicy:'no-referrer',credentials:'omit'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>j.features||[]);
+  const depOf=c=>/^9[78]/.test(c)?c.slice(0,3):/^20/.test(c)?'':c.slice(0,2);
+  const full=/^\d{5}$/.test(cp);const dep=depOf(full?cp:(P()&&P().cp)||'');
+  // la commune indiquée, puis le département, puis toute la France
+  const R=await Promise.allSettled([full?ask({postcode:cp}):[],dep?ask({depcode:dep}):[],ask({})]);
+  if(ctl.signal.aborted)return null;if(R.every(r=>r.status==='rejected'))return [];
+  const words=norm(k).split(' ').filter(w=>!/^\d/.test(w));const num=(k.match(/^\d+\s*(?:bis|ter|quater|[a-d])?(?=[\s,])/i)||[''])[0].trim();
+  const seen=new Set(),good=[],rest=[];
+  R.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(f=>{const p=f&&f.properties;if(!p||typeof p.name!=='string'||p.type==='municipality'||!/^\d{5}$/.test(p.postcode||''))return;
+    const rue=(p.type!=='housenumber'&&num?num+' ':'')+p.name.slice(0,120);const o={t:rue,s:p.postcode+' '+str(p.city),rue,cp:p.postcode,ville:str(p.city),sansNum:p.type!=='housenumber'&&!num};
+    const id=norm(o.t+o.s);if(seen.has(id))return;seen.add(id);
+    const lab=norm([p.name,p.postcode,p.city,p.oldcity].join(' ')).split(' ');(words.every(w=>lab.some(l=>l.startsWith(w)))?good:rest).push(o)})});
+  const out=good.length?good.slice(0,6):rest.slice(0,3);if(rueMem.size>200)rueMem.clear();rueMem.set(key,out);return out;
+}
+let sg=null,sgT=0,sgFill=false;
+function sugClose(){clearTimeout(sgT);if(!sg)return;sg.box.remove();sg.inp.removeAttribute('aria-activedescendant');sg.inp.setAttribute('aria-expanded','false');sg=null}
+function sugShow(inp,list){
+  sugClose();if(!list||!list.length||document.activeElement!==inp)return;
+  const box=document.createElement('ul');box.className='sug';box.id='sugList';box.setAttribute('role','listbox');box.setAttribute('aria-label','Propositions');
+  box.innerHTML=list.map((o,i)=>`<li role="option" id="sug${i}" data-i="${i}" aria-selected="false"><b>${esc(o.t)}</b>${o.s?`<span>${esc(o.s)}</span>`:''}</li>`).join('');
+  (inp.closest('.fld')||(inp.id==='qAdr'?inp:inp.parentElement)).after(box);
+  box.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});// garde le curseur dans le champ
+  box.addEventListener('click',e=>{const li=e.target.closest('li');if(li)sugPick(+li.dataset.i)});
+  sg={inp,list,box,at:-1};inp.setAttribute('aria-expanded','true');inp.setAttribute('aria-controls','sugList');
+}
+function sugPick(i){
+  const {inp,list}=sg,o=list[i];const [kind,cpId,vId]=SUG[inp.id];sugClose();sgFill=true;
+  const set=(el,v)=>{if(el){el.value=v;el.classList.remove('bad');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}};
+  const cpEl=cpId&&document.getElementById(cpId),vEl=vId&&document.getElementById(vId);
+  if(kind==='libre')set(inp,`${o.rue}, ${o.cp} ${o.ville}`);
+  else{if(kind==='rue')set(inp,o.rue);set(vEl,o.ville);if(o.cp||kind==='ville')set(cpEl,o.cp)}
+  sgFill=false;
+  if(o.sansNum){inp.focus();inp.setSelectionRange(0,0);toast('Ajoutez le numéro devant la rue si besoin')}
+  else if(kind==='ville'&&!o.cp&&cpEl){cpEl.focus();const v=VILLES.find(x=>x.nom===o.ville&&x.cps.length>3);if(v)sugShow(cpEl,v.cps.map(c=>({t:c+' '+v.nom,s:'',ville:v.nom,cp:c})))}
+}
+async function sugAsk(inp){
+  const [kind,cpId,vId]=SUG[inp.id];const q=inp.value;const other=id=>{const e=id&&document.getElementById(id);return e?e.value.trim():''};let L;
+  if(kind==='ville'||kind==='cp'){await loadVilles();L=kind==='ville'?findVilles(q,other(cpId)):findCp(q,other(vId));if(kind==='cp'&&L.length===1&&L[0].cp===q&&norm(L[0].ville)===norm(other(vId)))L=[]}
+  else L=await findRues(q,other(cpId));
+  if(L&&inp.isConnected&&inp.value===q)sugShow(inp,L);
+}
+document.addEventListener('focusin',e=>{const t=e.target;if(SUG[t.id]){t.setAttribute('role','combobox');t.setAttribute('aria-autocomplete','list');t.setAttribute('autocomplete','off');loadVilles()}if(sg&&t!==sg.inp&&!sg.box.contains(t))sugClose()});
+document.addEventListener('focusout',e=>{if(sg&&e.target===sg.inp){const cur=sg;setTimeout(()=>{if(sg===cur&&document.activeElement!==cur.inp)sugClose()},250)}});
+document.addEventListener('input',e=>{const t=e.target;if(sgFill||!SUG[t.id])return;clearTimeout(sgT);const k=SUG[t.id][0];
+  if(t.value.replace(/\s/g,'').length<3)return sugClose();sgT=setTimeout(()=>sugAsk(t),k==='rue'||k==='libre'?220:60)});
+document.addEventListener('keydown',e=>{
+  if(!sg||e.target!==sg.inp)return;const n=sg.list.length;
+  if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();return sugClose()}
+  if(e.key==='Enter'&&sg.at>=0){e.preventDefault();return sugPick(sg.at)}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sg.at=e.key==='ArrowDown'?(sg.at+1)%n:(sg.at<=0?n:sg.at)-1;
+    [...sg.box.children].forEach((li,i)=>li.setAttribute('aria-selected',String(i===sg.at)));sg.box.children[sg.at].scrollIntoView({block:'nearest'});sg.inp.setAttribute('aria-activedescendant','sug'+sg.at)}
+},true);
+
 function clientFormHTML(c){
   c=c||{type:'part',nom:'',adresse:'',cp:'',ville:'',email:'',siren:'',livraison:''};
   return `<div class="form">
